@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Suzani-style medallion used as a decorative accent -->
+  <g stroke="#d97706" stroke-width="1.5">
+    <circle cx="100" cy="100" r="96"/>
+    <circle cx="100" cy="100" r="84" stroke-dasharray="4 6"/>
+    <circle cx="100" cy="100" r="40"/>
+    <rect x="58" y="58" width="84" height="84"/>
+    <rect x="58" y="58" width="84" height="84" transform="rotate(45 100 100)"/>
+    <path d="M100 16 C116 50 116 50 100 60 C84 50 84 50 100 16Z"/>
+    <path d="M100 184 C116 150 116 150 100 140 C84 150 84 150 100 184Z"/>
+    <path d="M16 100 C50 84 50 84 60 100 C50 116 50 116 16 100Z"/>
+    <path d="M184 100 C150 84 150 84 140 100 C150 116 150 116 184 100Z"/>
+    <path d="M100 70 L108 92 L130 100 L108 108 L100 130 L92 108 L70 100 L92 92Z"/>
+  </g>
+  <circle cx="100" cy="100" r="6" fill="#d97706"/>
+</svg>
+

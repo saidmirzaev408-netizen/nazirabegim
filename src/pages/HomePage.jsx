@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import Navbar from '../components/Navbar';
+import Hero from '../components/Hero';
+import About from '../components/About';
+import Menu from '../components/Menu';
+import Rooms from '../components/Rooms';
+import KassaSection from '../components/KassaSection';
+import Gallery from '../components/Gallery';
+import Reviews from '../components/Reviews';
+import ReservationForm from '../components/ReservationForm';
+import Contact from '../components/Contact';
+import Footer from '../components/Footer';
+import { INITIAL_ROOMS } from '../data/roomsData';
+
+export default function HomePage() {
+  const [rooms, setRooms] = useState(INITIAL_ROOMS);
+  const [selectedRoom, setSelectedRoom] = useState(null);
+
+  // When a guest completes booking a room, mark it as booked ("Band") live
+  const handleRoomBooked = (roomId, time) => {
+    setRooms((prev) =>
+      prev.map((r) => (r.id === roomId ? { ...r, status: 'booked', bookedUntil: time || '22:00' } : r)),
+    );
+    setSelectedRoom(null);
+  };
+
+  return (
+    <>
+      {/* Skip link for keyboard / screen-reader users */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brand-gold focus:px-5 focus:py-2 focus:text-white"
+      >
+        Skip to main content
+      </a>
+
+      <Navbar />
+
+      <main id="main-content">
+        <Hero />
+        <About />
+        <Menu />
+        <Rooms rooms={rooms} onSelectRoom={setSelectedRoom} />
+        <KassaSection />
+        <Gallery />
+        <Reviews />
+        <ReservationForm
+          selectedRoom={selectedRoom}
+          onClearRoom={() => setSelectedRoom(null)}
+          onRoomBooked={handleRoomBooked}
+        />
+        <Contact />
+      </main>
+
+      <Footer />
+    </>
+  );
+}

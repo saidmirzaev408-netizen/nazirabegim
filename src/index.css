@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Minimal global CSS – everything else is Tailwind utilities. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif;
+  }
+
+  /* Respect users who prefer reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Reusable button styles */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 active:scale-95;
+  }
+  .btn-gold {
+    @apply btn bg-brand-gold text-white shadow-lg shadow-brand-gold/30 hover:-translate-y-0.5 hover:bg-brand-gold-light hover:shadow-xl;
+  }
+  .btn-green {
+    @apply btn bg-brand-green text-brand-cream hover:-translate-y-0.5 hover:bg-brand-green-dark hover:shadow-lg;
+  }
+  .btn-outline-light {
+    @apply btn border-2 border-brand-cream/80 text-brand-cream hover:-translate-y-0.5 hover:bg-brand-cream hover:text-brand-green;
+  }
+}
+
+/* Keep browser autofill dark on Login / Register pages */
+.auth-dark input:-webkit-autofill,
+.auth-dark input:-webkit-autofill:hover,
+.auth-dark input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px #151f1c inset;
+  caret-color: #ffffff;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
