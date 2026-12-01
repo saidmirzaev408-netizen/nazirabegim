@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, Clock, Star, Plus, Minus, ShoppingBag } from 'lucide-react';
+import { Heart, Clock, Star, Plus, Minus, ShoppingBag, Trash2 } from 'lucide-react';
 import SmartImage from './ui/SmartImage';
 import { formatPrice } from '../data/menuData';
 import { BADGE_TRANSLATIONS, DISH_TRANSLATIONS } from '../data/contentTranslations';
@@ -23,7 +23,7 @@ const ADD_LABELS = {
 /**
  * Single dish card: image, badge, favourite toggle, name, description, price, time, rating & add-to-cart.
  */
-export default function MenuCard({ dish }) {
+export default function MenuCard({ dish, onDelete }) {
   const { lang, t } = useLanguage();
   const { items, addItem, updateQty } = useCart();
   const [isFavorite, setIsFavorite] = useState(false);
@@ -48,27 +48,38 @@ export default function MenuCard({ dish }) {
 
         {badgeLabel && (
           <span
-            className={`absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-semibold shadow ${
-              BADGE_STYLES[badge] ?? 'bg-brand-green text-brand-cream'
-            }`}
+            className={`absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-semibold shadow ${BADGE_STYLES[badge] ?? 'bg-brand-green text-brand-cream'
+              }`}
           >
             {badgeLabel}
           </span>
         )}
 
-        {/* Favourite toggle (local UI state) */}
-        <button
-          type="button"
-          onClick={() => setIsFavorite((fav) => !fav)}
-          aria-pressed={isFavorite}
-          aria-label={isFavorite ? `Remove ${name} from favourites` : `Add ${name} to favourites`}
-          className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow transition-transform duration-200 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold active:scale-90"
-        >
-          <Heart
-            aria-hidden="true"
-            className={`h-5 w-5 transition-colors ${isFavorite ? 'fill-red-500 text-red-500' : 'text-stone-500'}`}
-          />
-        </button>
+        {/* Favourite toggle + delete button for custom dishes */}
+        <div className="absolute right-4 top-4 flex items-center gap-2">
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label={`Delete ${name}`}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-red-500 shadow transition-transform duration-200 hover:scale-110 hover:bg-red-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsFavorite((fav) => !fav)}
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? `Remove ${name} from favourites` : `Add ${name} to favourites`}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow transition-transform duration-200 hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold active:scale-90"
+          >
+            <Heart
+              aria-hidden="true"
+              className={`h-5 w-5 transition-colors ${isFavorite ? 'fill-red-500 text-red-500' : 'text-stone-500'}`}
+            />
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col p-5">

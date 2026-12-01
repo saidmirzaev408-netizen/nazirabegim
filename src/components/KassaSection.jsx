@@ -17,6 +17,8 @@ import SectionHeading from './ui/SectionHeading';
 import Reveal from './ui/Reveal';
 import SmartImage from './ui/SmartImage';
 import ReceiptCard from './ui/ReceiptCard';
+import SalesDashboard from './SalesDashboard';
+import StaffPayroll from './StaffPayroll';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -132,7 +134,7 @@ const UI = {
 };
 
 export default function KassaSection() {
-  const { items, subtotal, addItem, updateQty, removeItem, clearCart } = useCart();
+  const { items, subtotal, addItem, updateQty, removeItem, clearCart, recordOrder } = useCart();
   const { user } = useAuth();
   const { lang } = useLanguage();
   const ui = UI[lang] ?? UI.en;
@@ -179,6 +181,7 @@ export default function KassaSection() {
     setTimeout(() => {
       const orderNumber = `NB-${Math.floor(1000 + Math.random() * 9000)}`;
       const paymentLabel = paymentMethods.find((p) => p.id === payment)?.label ?? payment;
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setReceipt({
         orderNumber,
         paymentLabel,
@@ -192,7 +195,14 @@ export default function KassaSection() {
         customerName: name.trim(),
         customerPhone: phone.trim(),
         addressNote: note.trim(),
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        time: timeStr,
+      });
+      recordOrder({
+        orderNumber,
+        customerName: name.trim(),
+        method: payment,
+        total,
+        time: timeStr,
       });
       clearCart();
       setLoading(false);
@@ -304,23 +314,43 @@ export default function KassaSection() {
             </div>
           </div>
 
-          {/* Right column: Dark-green Kassa POS checkout / Receipt */}
-          <div className="rounded-[2rem] bg-brand-green bg-suzani-light p-6 text-brand-cream shadow-card sm:p-8 lg:col-span-5">
+          {/* Right column: Glossy dark-emerald mirror-glass (zerkalniy) Kassa POS panel */}
+          <div className="relative overflow-hidden rounded-[2rem] border border-white/30 bg-[#0f3d21]/90 bg-gradient-to-br from-[#14532d]/90 via-[#0e3c20]/85 to-[#092815]/95 p-6 text-brand-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_24px_48px_-12px_rgba(10,41,22,0.5)] backdrop-blur-2xl backdrop-saturate-150 sm:p-8 lg:col-span-5">
+            {/* Mirror sheen, ambient glow & subtle suzani texture */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-suzani-light opacity-50" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-gold/25 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/15 via-white/5 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent"
+            />
+
+            <div className="relative z-10">
             {receipt ? (
               <ReceiptCard receipt={receipt} orderType={orderType} onNewOrder={() => setReceipt(null)} />
             ) : (
               <form onSubmit={handlePay} className="space-y-5">
-                <div className="flex items-center gap-2.5 border-b border-brand-cream/15 pb-4">
+                <div className="flex items-center gap-2.5 border-b border-white/15 pb-4">
                   <Receipt className="h-6 w-6 text-brand-gold-light" aria-hidden="true" />
                   <h3 className="font-serif text-2xl font-bold text-brand-cream">{ui.title}</h3>
                 </div>
 
-                {/* Order type */}
+                {/* Order type – smoked mirror glass */}
                 <div>
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-gold-light">
                     {ui.orderType}
                   </p>
-                  <div className="grid grid-cols-3 gap-2 rounded-2xl bg-brand-green-dark/70 p-1">
+                  <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/20 bg-white/10 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
                     {[
                       { id: 'dineIn', label: ui.dineIn, icon: UtensilsCrossed },
                       { id: 'delivery', label: ui.delivery, icon: Truck },
@@ -331,7 +361,9 @@ export default function KassaSection() {
                         type="button"
                         onClick={() => setOrderType(id)}
                         className={`flex flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold transition-all ${
-                          orderType === id ? 'bg-brand-gold text-white shadow' : 'text-brand-cream/75 hover:text-white'
+                          orderType === id
+                            ? 'bg-gradient-to-b from-brand-gold-light to-brand-gold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_16px_-4px_rgba(217,119,6,0.55)]'
+                            : 'text-brand-cream/80 hover:bg-white/10 hover:text-white'
                         }`}
                       >
                         <Icon className="h-4 w-4" aria-hidden="true" />
@@ -341,7 +373,7 @@ export default function KassaSection() {
                   </div>
                 </div>
 
-                {/* Payment methods */}
+                {/* Payment methods – frosted mirror pills */}
                 <div>
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-gold-light">
                     {ui.paymentTitle}
@@ -354,10 +386,10 @@ export default function KassaSection() {
                           key={id}
                           type="button"
                           onClick={() => setPayment(id)}
-                          className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all ${
+                          className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold backdrop-blur-md transition-all ${
                             active
-                              ? 'border-brand-gold-light bg-brand-gold text-white shadow'
-                              : 'border-brand-cream/20 bg-white/5 text-brand-cream/90 hover:bg-white/10'
+                              ? 'border-amber-200/60 bg-gradient-to-r from-brand-gold to-brand-gold-light text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_8px_18px_-4px_rgba(217,119,6,0.5)]'
+                              : 'border-white/20 bg-white/10 text-brand-cream/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:border-white/35 hover:bg-white/15'
                           }`}
                         >
                           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -368,48 +400,48 @@ export default function KassaSection() {
                   </div>
                 </div>
 
-                {/* Customer inputs */}
+                {/* Customer inputs – frosted glass */}
                 <div className="space-y-2.5">
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={ui.namePh}
-                    className="w-full rounded-xl border border-brand-cream/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none"
+                    className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
                   />
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder={ui.phonePh}
-                    className="w-full rounded-xl border border-brand-cream/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none"
+                    className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
                   />
                   <input
                     type="text"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder={ui.notePh}
-                    className="w-full rounded-xl border border-brand-cream/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none"
+                    className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
                   />
                 </div>
 
                 {error && (
-                  <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/20 px-3.5 py-2 text-xs text-red-100">
+                  <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/20 px-3.5 py-2 text-xs text-red-100 backdrop-blur-md">
                     {error}
                   </p>
                 )}
 
-                {/* Totals */}
-                <div className="space-y-1.5 rounded-2xl bg-brand-green-dark/70 p-4 text-sm">
-                  <div className="flex justify-between text-brand-cream/75">
+                {/* Totals – smoked glass summary card */}
+                <div className="space-y-1.5 rounded-2xl border border-white/20 bg-black/25 p-4 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-md">
+                  <div className="flex justify-between text-brand-cream/80">
                     <span>{ui.subtotal}</span>
                     <span>{formatPrice(subtotal)}</span>
                   </div>
-                  <div className="flex justify-between text-brand-cream/75">
+                  <div className="flex justify-between text-brand-cream/80">
                     <span>{orderType === 'dineIn' ? ui.service : ui.deliveryFee}</span>
                     <span>{extraFee > 0 ? formatPrice(extraFee) : ui.free}</span>
                   </div>
-                  <div className="flex justify-between border-t border-brand-cream/15 pt-2 text-lg font-bold">
+                  <div className="flex justify-between border-t border-white/15 pt-2 text-lg font-bold">
                     <span className="text-brand-cream">{ui.total}</span>
                     <span className="text-brand-gold-light">{formatPrice(total)}</span>
                   </div>
@@ -418,7 +450,7 @@ export default function KassaSection() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="btn-gold w-full py-4 text-base disabled:opacity-70"
+                  className="btn-gold w-full border border-amber-200/40 bg-gradient-to-r from-brand-gold via-brand-gold-light to-brand-gold py-4 text-base shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_12px_28px_-6px_rgba(217,119,6,0.55)] disabled:opacity-70"
                 >
                   {loading ? (
                     <>
@@ -434,7 +466,16 @@ export default function KassaSection() {
                 </button>
               </form>
             )}
+            </div>
           </div>
+        </Reveal>
+
+        <Reveal delay={120}>
+          <SalesDashboard />
+        </Reveal>
+
+        <Reveal delay={180}>
+          <StaffPayroll />
         </Reveal>
       </div>
     </section>

@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 import SectionHeading from './ui/SectionHeading';
 import Reveal from './ui/Reveal';
+import QrShareModal, { QrMiniCard } from './ui/QrShareModal';
 import { CONTACT_INFO, SOCIAL_LINKS, WORKING_HOURS } from '../data/siteData';
 import { SITE_TEXT } from '../data/contentTranslations';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function Contact() {
+  const [qrOpen, setQrOpen] = useState(false);
   const { lang, t } = useLanguage();
   const site = SITE_TEXT[lang] ?? SITE_TEXT.en;
   const hoursList = [
@@ -95,6 +98,10 @@ export default function Contact() {
                 ))}
               </ul>
             </Reveal>
+
+            <Reveal delay={450}>
+              <QrMiniCard onOpenModal={() => setQrOpen(true)} />
+            </Reveal>
           </div>
 
           {/* Embedded Google Map (no API key required) */}
@@ -110,6 +117,8 @@ export default function Contact() {
           </Reveal>
         </div>
       </div>
+
+      <QrShareModal isOpen={qrOpen} onClose={() => setQrOpen(false)} />
     </section>
   );
 }

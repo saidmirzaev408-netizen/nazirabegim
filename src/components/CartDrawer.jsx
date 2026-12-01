@@ -135,7 +135,8 @@ const KASSA_TEXT = {
 const DELIVERY_FEE = 20000;
 
 export default function CartDrawer() {
-  const { items, isOpen, totalItems, subtotal, updateQty, removeItem, clearCart, openCart, closeCart } = useCart();
+  const { items, isOpen, totalItems, subtotal, updateQty, removeItem, clearCart, openCart, closeCart, recordOrder } =
+    useCart();
   const { user } = useAuth();
   const { lang } = useLanguage();
   const k = KASSA_TEXT[lang] ?? KASSA_TEXT.en;
@@ -189,6 +190,7 @@ export default function CartDrawer() {
     setTimeout(() => {
       const orderNumber = `NB-${Math.floor(1000 + Math.random() * 9000)}`;
       const paymentLabel = paymentOptions.find((p) => p.id === payment)?.label ?? payment;
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setReceipt({
         orderNumber,
         items: items.map((it) => ({
@@ -202,7 +204,14 @@ export default function CartDrawer() {
         customerName: customerName.trim(),
         customerPhone: customerPhone.trim(),
         addressNote: addressNote.trim(),
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        time: timeStr,
+      });
+      recordOrder({
+        orderNumber,
+        customerName: customerName.trim(),
+        method: payment,
+        total,
+        time: timeStr,
       });
       clearCart();
       setLoading(false);

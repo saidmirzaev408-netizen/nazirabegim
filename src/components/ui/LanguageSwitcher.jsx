@@ -38,8 +38,10 @@ export default function LanguageSwitcher({ variant = 'solid', align = 'right' })
   );
 
   const triggerStyles = {
-    solid: 'border border-brand-green/20 bg-white/80 text-brand-green hover:bg-brand-cream',
-    transparent: 'border border-brand-cream/40 bg-white/10 text-brand-cream backdrop-blur hover:bg-white/20',
+    solid:
+      'border border-white/70 bg-white/55 text-brand-green backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:bg-white/80',
+    transparent:
+      'border border-white/25 bg-white/10 text-brand-cream backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] hover:bg-white/20',
     dark: 'border border-[#25322e] bg-[#151f1c] text-white hover:border-[#3dbaa9]',
   }[variant];
 
