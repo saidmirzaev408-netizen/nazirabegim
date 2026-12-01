@@ -20,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import useLockBodyScroll from '../hooks/useLockBodyScroll';
 import SmartImage from './ui/SmartImage';
+import ReceiptCard from './ui/ReceiptCard';
 import { formatPrice } from '../data/menuData';
 import { DISH_TRANSLATIONS } from '../data/contentTranslations';
 
@@ -283,60 +284,15 @@ export default function CartDrawer() {
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-5">
               {step === 'receipt' && receipt ? (
-                <div className="animate-zoom-in rounded-3xl border border-brand-gold/30 bg-white p-6 text-center shadow-card">
-                  <span className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-brand-green">
-                    <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
-                  </span>
-                  <h3 className="font-serif text-2xl font-bold text-brand-green">{k.receiptTitle}</h3>
-                  <p className="mt-1 text-sm text-stone-500">
-                    {k.orderNo}: <strong className="text-brand-brown">#{receipt.orderNumber}</strong> · {receipt.time}
-                  </p>
-
-                  <div className="my-5 border-y border-dashed border-stone-200 py-4 text-left text-sm">
-                    <ul className="space-y-2">
-                      {receipt.items.map((item) => (
-                        <li key={item.id} className="flex justify-between gap-2 text-stone-700">
-                          <span>
-                            {item.displayName} × {item.qty}
-                          </span>
-                          <span className="font-medium">{formatPrice(item.price * item.qty)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    {receipt.extraFee > 0 && (
-                      <div className="mt-2 flex justify-between text-stone-500">
-                        <span>{orderType === 'dineIn' ? k.service : k.deliveryFee}</span>
-                        <span>{formatPrice(receipt.extraFee)}</span>
-                      </div>
-                    )}
-                    <div className="mt-3 flex justify-between border-t border-stone-100 pt-3 text-base font-bold text-brand-green">
-                      <span>{k.total}</span>
-                      <span className="text-brand-gold">{formatPrice(receipt.total)}</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1 text-xs text-stone-500">
-                    <p>
-                      {k.paidBy}: <strong className="text-brand-brown">{receipt.paymentLabel}</strong>
-                    </p>
-                    <p>
-                      {receipt.customerName} · {receipt.customerPhone}
-                    </p>
-                    {receipt.addressNote && <p>{receipt.addressNote}</p>}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep('cart');
-                      setReceipt(null);
-                      closeCart();
-                    }}
-                    className="btn-green mt-6 w-full"
-                  >
-                    {k.newOrder}
-                  </button>
-                </div>
+                <ReceiptCard
+                  receipt={receipt}
+                  orderType={orderType}
+                  onNewOrder={() => {
+                    setStep('cart');
+                    setReceipt(null);
+                    closeCart();
+                  }}
+                />
               ) : items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                   <span className="mb-4 inline-flex h-20 w-20 items-center justify-center rounded-full bg-brand-cream text-brand-gold">

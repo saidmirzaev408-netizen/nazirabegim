@@ -16,6 +16,7 @@ import {
 import SectionHeading from './ui/SectionHeading';
 import Reveal from './ui/Reveal';
 import SmartImage from './ui/SmartImage';
+import ReceiptCard from './ui/ReceiptCard';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -176,11 +177,11 @@ export default function KassaSection() {
     setError('');
     setLoading(true);
     setTimeout(() => {
-      const orderNo = `NB-${Math.floor(1000 + Math.random() * 9000)}`;
-      const paidBy = paymentMethods.find((p) => p.id === payment)?.label ?? payment;
+      const orderNumber = `NB-${Math.floor(1000 + Math.random() * 9000)}`;
+      const paymentLabel = paymentMethods.find((p) => p.id === payment)?.label ?? payment;
       setReceipt({
-        orderNo,
-        paidBy,
+        orderNumber,
+        paymentLabel,
         items: items.map((it) => ({
           ...it,
           displayName: DISH_TRANSLATIONS[lang]?.[it.id]?.name ?? it.name,
@@ -188,9 +189,9 @@ export default function KassaSection() {
         subtotal,
         extraFee,
         total,
-        name: name.trim(),
-        phone: phone.trim(),
-        note: note.trim(),
+        customerName: name.trim(),
+        customerPhone: phone.trim(),
+        addressNote: note.trim(),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       });
       clearCart();
@@ -306,46 +307,7 @@ export default function KassaSection() {
           {/* Right column: Dark-green Kassa POS checkout / Receipt */}
           <div className="rounded-[2rem] bg-brand-green bg-suzani-light p-6 text-brand-cream shadow-card sm:p-8 lg:col-span-5">
             {receipt ? (
-              <div role="status" className="animate-zoom-in rounded-3xl bg-white p-6 text-center text-brand-brown shadow-xl">
-                <span className="mx-auto mb-3 inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-brand-green">
-                  <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
-                </span>
-                <h3 className="font-serif text-2xl font-bold text-brand-green">{ui.receiptTitle}</h3>
-                <p className="mt-1 text-sm text-stone-500">
-                  {ui.orderNo}: <strong className="text-brand-brown">#{receipt.orderNo}</strong> · {receipt.time}
-                </p>
-
-                <div className="my-4 border-y border-dashed border-stone-200 py-3.5 text-left text-sm">
-                  <ul className="space-y-1.5">
-                    {receipt.items.map((it) => (
-                      <li key={it.id} className="flex justify-between gap-2">
-                        <span>
-                          {it.displayName} × {it.qty}
-                        </span>
-                        <span className="font-semibold">{formatPrice(it.price * it.qty)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {receipt.extraFee > 0 && (
-                    <div className="mt-2 flex justify-between text-stone-500">
-                      <span>{orderType === 'dineIn' ? ui.service : ui.deliveryFee}</span>
-                      <span>{formatPrice(receipt.extraFee)}</span>
-                    </div>
-                  )}
-                  <div className="mt-3 flex justify-between border-t border-stone-100 pt-2.5 text-base font-bold text-brand-green">
-                    <span>{ui.total}</span>
-                    <span className="text-brand-gold">{formatPrice(receipt.total)}</span>
-                  </div>
-                </div>
-
-                <p className="text-xs text-stone-500">
-                  {ui.paidBy}: <strong className="text-brand-brown">{receipt.paidBy}</strong> · {receipt.name} ({receipt.phone})
-                </p>
-
-                <button type="button" onClick={() => setReceipt(null)} className="btn-green mt-5 w-full">
-                  {ui.newOrder}
-                </button>
-              </div>
+              <ReceiptCard receipt={receipt} orderType={orderType} onNewOrder={() => setReceipt(null)} />
             ) : (
               <form onSubmit={handlePay} className="space-y-5">
                 <div className="flex items-center gap-2.5 border-b border-brand-cream/15 pb-4">
