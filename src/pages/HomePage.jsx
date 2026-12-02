@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
 import About from '../components/About';
@@ -12,9 +12,28 @@ import Contact from '../components/Contact';
 import Footer from '../components/Footer';
 import { INITIAL_ROOMS } from '../data/roomsData';
 
+const ROOMS_KEY = 'nazirabegim_rooms';
+
+function readRooms() {
+  try {
+    const raw = localStorage.getItem(ROOMS_KEY);
+    return raw ? JSON.parse(raw) : INITIAL_ROOMS;
+  } catch {
+    return INITIAL_ROOMS;
+  }
+}
+
 export default function HomePage() {
-  const [rooms, setRooms] = useState(INITIAL_ROOMS);
+  const [rooms, setRooms] = useState(readRooms);
   const [selectedRoom, setSelectedRoom] = useState(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ROOMS_KEY, JSON.stringify(rooms));
+    } catch {
+      // ignore
+    }
+  }, [rooms]);
 
   // When a guest completes booking a room, mark it as booked ("Band") live
   const handleRoomBooked = (roomId, time) => {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin, Phone, Mail, Clock } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Search, X, Layers, Navigation, ZoomIn, ZoomOut, Maximize2, Minimize2 } from 'lucide-react';
 import SectionHeading from './ui/SectionHeading';
 import Reveal from './ui/Reveal';
 import QrShareModal, { QrMiniCard } from './ui/QrShareModal';
@@ -7,15 +7,67 @@ import { CONTACT_INFO, SOCIAL_LINKS, WORKING_HOURS } from '../data/siteData';
 import { SITE_TEXT } from '../data/contentTranslations';
 import { useLanguage } from '../context/LanguageContext';
 
+const MAP_UI = {
+  uz: {
+    placeholder: 'Manzil yoki joy nomini qidiring… (masalan, Chorsu, Yunusobod)',
+    searchBtn: 'Qidirish',
+    map: 'Xarita',
+    satellite: 'Sputnik',
+    reset: 'Nazirabegim',
+  },
+  ru: {
+    placeholder: 'Поиск адреса или места… (например, Чорсу, Юнусабад)',
+    searchBtn: 'Найти',
+    map: 'Карта',
+    satellite: 'Спутник',
+    reset: 'Nazirabegim',
+  },
+  en: {
+    placeholder: 'Search address or place… (e.g. Chorsu, Tashkent City)',
+    searchBtn: 'Search',
+    map: 'Map',
+    satellite: 'Satellite',
+    reset: 'Nazirabegim',
+  },
+};
+
+const QUICK_PLACES = [
+  { label: 'Nazirabegim', query: CONTACT_INFO.mapQuery },
+  { label: 'Tashkent City', query: 'Tashkent City Park, Tashkent' },
+  { label: 'Chorsu', query: 'Chorsu Bazaar, Tashkent' },
+  { label: 'Samarqand', query: 'Registan Square, Samarkand' },
+];
+
 export default function Contact() {
   const [qrOpen, setQrOpen] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
+  const [mapQuery, setMapQuery] = useState(CONTACT_INFO.mapQuery);
+  const [mapType, setMapType] = useState('h'); // 'm' = standard map, 'h' = HD satellite + crisp labels
+  const [zoom, setZoom] = useState(17);
+  const [expanded, setExpanded] = useState(false);
   const { lang, t } = useLanguage();
+
   const site = SITE_TEXT[lang] ?? SITE_TEXT.en;
+  const mapUi = MAP_UI[lang] ?? MAP_UI.en;
+
   const hoursList = [
     { days: site.weekdays, hours: WORKING_HOURS[0].hours },
     { days: site.weekends, hours: WORKING_HOURS[1].hours },
   ];
-  const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(CONTACT_INFO.mapQuery)}&z=15&output=embed`;
+
+  const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=${mapType}&z=${zoom}&hl=${lang}&output=embed`;
+
+  const handleMapSearch = (e) => {
+    e.preventDefault();
+    const q = searchInput.trim();
+    if (!q) return;
+    setMapQuery(q);
+  };
+
+  const handleQuickSelect = (query, label) => {
+    setMapQuery(query);
+    setSearchInput(label === 'Nazirabegim' ? '' : label);
+  };
 
   const cards = [
     { icon: MapPin, title: t.contact.address, content: <address className="not-italic">{site.address}</address> },
@@ -81,7 +133,9 @@ export default function Contact() {
             ))}
 
             <Reveal delay={400} className="rounded-3xl bg-brand-green bg-suzani-light p-5">
-              <h3 className="mb-3 font-sans text-sm font-semibold uppercase tracking-wider text-brand-gold-light">{t.contact.follow}</h3>
+              <h3 className="mb-3 font-sans text-sm font-semibold uppercase tracking-wider text-brand-gold-light">
+                {t.contact.follow}
+              </h3>
               <ul className="flex gap-3">
                 {SOCIAL_LINKS.map(({ label, href, icon: Icon }) => (
                   <li key={label}>
@@ -104,12 +158,142 @@ export default function Contact() {
             </Reveal>
           </div>
 
-          {/* Embedded Google Map (no API key required) */}
-          <Reveal className="min-h-[380px] overflow-hidden rounded-[2rem] border-4 border-white shadow-card lg:col-span-3">
+          {/* Interactive HD Google Map with Zerkalniy Search Bar, Zoom & Fullscreen */}
+          <Reveal
+            className={`flex flex-col overflow-hidden bg-white shadow-card transition-all ${
+              expanded
+                ? 'fixed inset-4 z-[80] rounded-3xl border-4 border-brand-gold/60 shadow-2xl'
+                : 'min-h-[520px] rounded-[2rem] border-4 border-white lg:col-span-3'
+            }`}
+          >
+            {/* Top dark-emerald zerkalniy search bar */}
+            <div className="relative overflow-hidden bg-[#0f3d21]/95 bg-gradient-to-r from-[#14532d]/95 via-[#0e3c20]/90 to-[#092815]/95 p-4 text-brand-cream">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-suzani-light opacity-35" />
+
+              <div className="relative z-10 space-y-3">
+                <form onSubmit={handleMapSearch} className="flex flex-col gap-2 sm:flex-row">
+                  <div className="relative flex-1">
+                    <Search
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-gold-light"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="text"
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      placeholder={mapUi.placeholder}
+                      aria-label={mapUi.placeholder}
+                      className="h-11 w-full rounded-full border border-white/25 bg-white/10 pl-10 pr-9 text-sm text-white placeholder:text-brand-cream/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-md focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
+                    />
+                    {searchInput && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchInput('');
+                          setMapQuery(CONTACT_INFO.mapQuery);
+                        }}
+                        aria-label="Clear search"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-brand-cream/70 hover:text-white"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  <button type="submit" className="btn-gold h-11 shrink-0 px-5 py-0 text-xs sm:text-sm">
+                    <Navigation className="h-4 w-4" aria-hidden="true" />
+                    {mapUi.searchBtn}
+                  </button>
+                </form>
+
+                {/* Quick places + Map / Satellite switch */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {QUICK_PLACES.map((place) => {
+                      const active = mapQuery === place.query;
+                      return (
+                        <button
+                          key={place.label}
+                          type="button"
+                          onClick={() => handleQuickSelect(place.query, place.label)}
+                          className={`rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                            active
+                              ? 'bg-brand-gold text-white shadow'
+                              : 'border border-white/20 bg-white/10 text-brand-cream/85 hover:bg-white/20 hover:text-white'
+                          }`}
+                        >
+                          {place.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Zoom + Map / HD Satellite + Fullscreen controls */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="inline-flex items-center rounded-full border border-white/20 bg-black/25 p-0.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setZoom((z) => Math.max(12, z - 1))}
+                        aria-label="Zoom out"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-brand-cream/85 hover:bg-white/15 hover:text-white"
+                      >
+                        <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <span className="px-1.5 font-mono text-[11px] font-bold text-brand-gold-light">{zoom}x</span>
+                      <button
+                        type="button"
+                        onClick={() => setZoom((z) => Math.min(20, z + 1))}
+                        aria-label="Zoom in"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full text-brand-cream/85 hover:bg-white/15 hover:text-white"
+                      >
+                        <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div className="inline-flex items-center rounded-full border border-white/20 bg-black/25 p-0.5 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setMapType('m')}
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition-all ${
+                          mapType === 'm' ? 'bg-white text-brand-green shadow-sm' : 'text-brand-cream/80 hover:text-white'
+                        }`}
+                      >
+                        <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                        {mapUi.map}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapType('h')}
+                        className={`rounded-full px-3 py-1 font-semibold transition-all ${
+                          mapType === 'h' ? 'bg-white text-brand-green shadow-sm' : 'text-brand-cream/80 hover:text-white'
+                        }`}
+                      >
+                        {mapUi.satellite} HD
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setExpanded((v) => !v)}
+                      aria-label={expanded ? 'Minimize map' : 'Expand map'}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 text-brand-cream transition-colors hover:bg-brand-gold hover:text-white"
+                    >
+                      {expanded ? (
+                        <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Embedded Google Map */}
             <iframe
-              title="Map showing the location of Nazirabegim restaurant in Tashkent"
+              key={mapSrc}
+              title={`Map showing ${mapQuery}`}
               src={mapSrc}
-              className="h-full min-h-[380px] w-full border-0"
+              className="w-full flex-1 min-h-[380px] border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
@@ -122,4 +306,3 @@ export default function Contact() {
     </section>
   );
 }
-

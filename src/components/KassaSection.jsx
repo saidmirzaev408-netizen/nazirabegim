@@ -17,8 +17,6 @@ import SectionHeading from './ui/SectionHeading';
 import Reveal from './ui/Reveal';
 import SmartImage from './ui/SmartImage';
 import ReceiptCard from './ui/ReceiptCard';
-import SalesDashboard from './SalesDashboard';
-import StaffPayroll from './StaffPayroll';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -468,14 +466,6 @@ export default function KassaSection() {
             )}
             </div>
           </div>
-        </Reveal>
-
-        <Reveal delay={120}>
-          <SalesDashboard />
-        </Reveal>
-
-        <Reveal delay={180}>
-          <StaffPayroll />
         </Reveal>
       </div>
     </section>

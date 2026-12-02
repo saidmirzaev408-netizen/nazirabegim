@@ -20,6 +20,7 @@ import { SITE_TEXT, VALIDATION_TEXT } from '../data/contentTranslations';
 import { ROOMS_UI } from '../data/roomsData';
 import { formatPrice } from '../data/menuData';
 import { useLanguage } from '../context/LanguageContext';
+import { supabaseInsert } from '../lib/supabase';
 
 /* ---------- Helpers ---------- */
 
@@ -141,7 +142,7 @@ export default function ReservationForm({ selectedRoom = null, onClearRoom, onRo
 
   const handleBlur = (e) => setTouched((t) => ({ ...t, [e.target.name]: true }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitAttempted(true);
 
@@ -152,17 +153,27 @@ export default function ReservationForm({ selectedRoom = null, onClearRoom, onRo
       return;
     }
 
-    // Simulated API request – replace with a real fetch() to your backend
     setStatus('submitting');
     const bookedRoom = selectedRoom;
-    setTimeout(() => {
-      setConfirmed({ ...values, roomName: bookedRoom ? (bookedRoom.names[lang] ?? bookedRoom.names.en) : null });
-      if (bookedRoom && onRoomBooked) onRoomBooked(bookedRoom.id, values.time);
-      setStatus('success');
-      setValues(INITIAL_VALUES);
-      setTouched({});
-      setSubmitAttempted(false);
-    }, 1200);
+    const roomName = bookedRoom ? (bookedRoom.names[lang] ?? bookedRoom.names.en) : null;
+
+    // Save reservation to Supabase (non-blocking if table isn't created yet)
+    await supabaseInsert('reservations', {
+      name: values.name.trim(),
+      phone: values.phone.trim(),
+      date: values.date,
+      time: values.time,
+      guests: Number(values.guests),
+      room_name: roomName,
+      notes: values.notes.trim() || null,
+    });
+
+    setConfirmed({ ...values, roomName });
+    if (bookedRoom && onRoomBooked) onRoomBooked(bookedRoom.id, values.time);
+    setStatus('success');
+    setValues(INITIAL_VALUES);
+    setTouched({});
+    setSubmitAttempted(false);
   };
 
   // Shared props for each input: wiring for value, validation state and accessibility

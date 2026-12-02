@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Menu as MenuIcon, X, CalendarCheck, LogIn, LogOut, User, ShoppingBag, QrCode, Clock } from 'lucide-react';
+import { Menu as MenuIcon, X, CalendarCheck, LogIn, LogOut, User, ShoppingBag, Clock } from 'lucide-react';
 import Logo from './ui/Logo';
 import LanguageSwitcher from './ui/LanguageSwitcher';
-import QrShareModal from './ui/QrShareModal';
 import useScrollSpy from '../hooks/useScrollSpy';
 import useLockBodyScroll from '../hooks/useLockBodyScroll';
 import { NAV_LINKS } from '../data/siteData';
@@ -52,7 +51,6 @@ function LiveClock({ solid }) {
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const activeId = useScrollSpy(SECTION_IDS);
   const { user, logout } = useAuth();
@@ -157,21 +155,6 @@ export default function Navbar() {
         {/* Right: Uniform height mirror-glass action controls */}
         <div className="flex shrink-0 items-center gap-2">
           <LanguageSwitcher variant={solid ? 'solid' : 'transparent'} />
-
-          {/* QR Code button */}
-          <button
-            type="button"
-            onClick={() => setQrOpen(true)}
-            aria-label="QR Code"
-            title="QR Code"
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${
-              solid
-                ? 'border border-white/70 bg-white/55 text-brand-green shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:border-brand-gold/50 hover:bg-white/80'
-                : 'border border-white/25 bg-white/10 text-brand-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] hover:border-brand-gold-light hover:bg-white/20'
-            }`}
-          >
-            <QrCode className="h-4 w-4 text-brand-gold" aria-hidden="true" />
-          </button>
 
           {/* Kassa button */}
           <button
@@ -318,8 +301,6 @@ export default function Navbar() {
           </li>
         </ul>
       </div>
-
-      <QrShareModal isOpen={qrOpen} onClose={() => setQrOpen(false)} />
     </header>
   );
 }

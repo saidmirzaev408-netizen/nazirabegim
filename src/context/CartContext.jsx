@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { supabaseInsert } from '../lib/supabase';
 
 const CART_KEY = 'nazirabegim_cart';
 const SALES_KEY = 'nazirabegim_sales_v2';
@@ -110,8 +111,17 @@ export function CartProvider({ children }) {
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
 
-  /** Record a completed payment into today's Kassa analytics (auto-rolls over if a new day started) */
+  /** Record a completed payment into today's Kassa analytics + Supabase `orders` table */
   const recordOrder = useCallback(({ orderNumber, customerName, method, total, time }) => {
+    // Sync to Supabase in the background
+    supabaseInsert('orders', {
+      order_number: orderNumber,
+      customer_name: customerName,
+      payment_method: method,
+      total,
+      order_time: time,
+    });
+
     setSales((prev) => {
       const current = syncSalesToToday(prev);
       const nextDaily = [...current.daily];
