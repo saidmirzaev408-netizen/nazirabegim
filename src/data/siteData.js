@@ -13,11 +13,11 @@ export const NAV_LINKS = [
 ];
 
 export const CONTACT_INFO = {
-  address: '12 Amir Temur Avenue, Yunusabad district, Tashkent, Uzbekistan',
-  phone: '+998 71 200 00 00',
-  phoneHref: 'tel:+998712000000',
+  address: '190 Azizov Street, Quvasoy, Fergana Region, Uzbekistan',
+  phone: '+998 90 291 10 00',
+  phoneHref: 'tel:+998902911000',
   email: 'hello@nazirabegim.uz',
-  mapQuery: 'Amir Temur Square, Tashkent',
+  mapQuery: '40.293627,71.987609',
 };
 
 export const WORKING_HOURS = [

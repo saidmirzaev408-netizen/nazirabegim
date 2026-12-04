@@ -159,17 +159,17 @@ export const REVIEW_TRANSLATIONS = {
 
 export const SITE_TEXT = {
   uz: {
-    address: 'Amir Temur shoh koʻchasi 12, Yunusobod tumani, Toshkent, Oʻzbekiston',
+    address: 'Azizov koʻchasi 190, Quvasoy shahri, Fargʻona viloyati, Oʻzbekiston',
     weekdays: 'Dushanba – Juma',
     weekends: 'Shanba – Yakshanba',
   },
   ru: {
-    address: 'Проспект Амира Темура 12, Юнусабадский район, Ташкент, Узбекистан',
+    address: 'Улица Азизова 190, город Кувасай, Ферганская область, Узбекистан',
     weekdays: 'Понедельник – Пятница',
     weekends: 'Суббота – Воскресенье',
   },
   en: {
-    address: '12 Amir Temur Avenue, Yunusabad district, Tashkent, Uzbekistan',
+    address: '190 Azizov Street, Quvasoy, Fergana Region, Uzbekistan',
     weekdays: 'Monday – Friday',
     weekends: 'Saturday – Sunday',
   },

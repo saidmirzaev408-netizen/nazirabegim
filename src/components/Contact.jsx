@@ -32,23 +32,24 @@ const MAP_UI = {
 };
 
 const QUICK_PLACES = [
-  { label: 'Nazirabegim', query: CONTACT_INFO.mapQuery },
-  { label: 'Tashkent City', query: 'Tashkent City Park, Tashkent' },
-  { label: 'Chorsu', query: 'Chorsu Bazaar, Tashkent' },
-  { label: 'Samarqand', query: 'Registan Square, Samarkand' },
+  { label: 'Nazirabegim (Quvasoy)', query: CONTACT_INFO.mapQuery },
+  { label: 'Quvasoy markazi', query: 'Quvasoy, Fergana Region, Uzbekistan' },
+  { label: 'Fargʻona', query: 'Fergana, Uzbekistan' },
+  { label: 'Margʻilon', query: 'Margilan, Uzbekistan' },
 ];
 
 export default function Contact() {
   const [qrOpen, setQrOpen] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [mapQuery, setMapQuery] = useState(CONTACT_INFO.mapQuery);
-  const [mapType, setMapType] = useState('h'); // 'm' = standard map, 'h' = HD satellite + crisp labels
-  const [zoom, setZoom] = useState(17);
+  const [mapType, setMapType] = useState('k'); // 'k' = clean HD satellite (no third-party POI clutter), 'm' = standard map
+  const [zoom, setZoom] = useState(18);
   const [expanded, setExpanded] = useState(false);
   const { lang, t } = useLanguage();
 
   const site = SITE_TEXT[lang] ?? SITE_TEXT.en;
   const mapUi = MAP_UI[lang] ?? MAP_UI.en;
+  const isHomePin = mapQuery === CONTACT_INFO.mapQuery;
 
   const hoursList = [
     { days: site.weekdays, hours: WORKING_HOURS[0].hours },
@@ -262,9 +263,9 @@ export default function Contact() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setMapType('h')}
+                        onClick={() => setMapType('k')}
                         className={`rounded-full px-3 py-1 font-semibold transition-all ${
-                          mapType === 'h' ? 'bg-white text-brand-green shadow-sm' : 'text-brand-cream/80 hover:text-white'
+                          mapType === 'k' ? 'bg-white text-brand-green shadow-sm' : 'text-brand-cream/80 hover:text-white'
                         }`}
                       >
                         {mapUi.satellite} HD
@@ -288,16 +289,28 @@ export default function Contact() {
               </div>
             </div>
 
-            {/* Embedded Google Map */}
-            <iframe
-              key={mapSrc}
-              title={`Map showing ${mapQuery}`}
-              src={mapSrc}
-              className="w-full flex-1 min-h-[380px] border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            />
+            {/* Embedded Google Map + Custom Nazirabegim Pin Label */}
+            <div className="relative flex-1 min-h-[380px]">
+              <iframe
+                key={mapSrc}
+                title={`Map showing ${mapQuery}`}
+                src={mapSrc}
+                className="h-full min-h-[380px] w-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+
+              {isHomePin && (
+                <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 translate-y-2">
+                  <div className="inline-flex items-center gap-2 rounded-full border-2 border-brand-gold bg-[#0f3d21]/95 px-4 py-1.5 text-brand-cream shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand-gold-light" aria-hidden="true" />
+                    <span className="font-serif text-sm font-bold tracking-wide text-white">Nazirabegim</span>
+                    <span className="text-[11px] font-medium text-brand-gold-light">· Quvasoy</span>
+                  </div>
+                </div>
+              )}
+            </div>
           </Reveal>
         </div>
       </div>

@@ -7,7 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 const RECEIPT_UI = {
   uz: {
     paidStamp: 'TOʻLANDI',
-    address: 'Toshkent, Amir Temur koʻchasi 12',
+    address: 'Quvasoy, Azizov koʻchasi 190',
     receiptNo: 'Chek №',
     dateTime: 'Sana / Vaqt',
     customer: 'Mijoz',
@@ -28,7 +28,7 @@ const RECEIPT_UI = {
   },
   ru: {
     paidStamp: 'ОПЛАЧЕНО',
-    address: 'Ташкент, пр. Амира Темура 12',
+    address: 'Кувасай, ул. Азизова 190',
     receiptNo: 'Чек №',
     dateTime: 'Дата / Время',
     customer: 'Гость',
@@ -49,7 +49,7 @@ const RECEIPT_UI = {
   },
   en: {
     paidStamp: 'PAID',
-    address: '12 Amir Temur Ave, Tashkent',
+    address: '190 Azizov St, Quvasoy',
     receiptNo: 'Receipt #',
     dateTime: 'Date / Time',
     customer: 'Guest',
@@ -168,7 +168,7 @@ export default function ReceiptCard({ receipt, orderType, onNewOrder }) {
             <BrandIcon className="mb-2 h-11 w-11" />
             <h3 className="font-serif text-xl font-bold tracking-widest text-brand-green">NAZIRABEGIM</h3>
             <p className="mt-0.5 text-[11px] text-stone-500">{ui.address}</p>
-            <p className="font-mono text-[11px] text-stone-500">+998 71 200 00 00 · STIR: 309 482 117</p>
+            <p className="font-mono text-[11px] text-stone-500">+998 90 291 10 00 · STIR: 309 482 117</p>
 
             {/* Paid stamp */}
             <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-50 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-700">

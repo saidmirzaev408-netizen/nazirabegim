@@ -11,7 +11,7 @@ const STAFF_KEY = 'nazirabegim_staff_v2';
 const REPORT_UI = {
   uz: {
     stamp: 'KUNLIK Z-HISOBOT',
-    address: 'Toshkent, Amir Temur koʻchasi 12',
+    address: 'Quvasoy, Azizov koʻchasi 190',
     date: 'Sana',
     time: 'Vaqt',
     shift: 'Smena №',
@@ -30,7 +30,7 @@ const REPORT_UI = {
   },
   ru: {
     stamp: 'ДНЕВНОЙ Z-ОТЧЁТ',
-    address: 'Ташкент, пр. Амира Темура 12',
+    address: 'Кувасай, ул. Азизова 190',
     date: 'Дата',
     time: 'Время',
     shift: 'Смена №',
@@ -49,7 +49,7 @@ const REPORT_UI = {
   },
   en: {
     stamp: 'DAILY Z-REPORT',
-    address: '12 Amir Temur Ave, Tashkent',
+    address: '190 Azizov St, Quvasoy',
     date: 'Date',
     time: 'Time',
     shift: 'Shift #',
