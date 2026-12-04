@@ -8,6 +8,7 @@ import {
   Lock,
   LogOut,
   Plus,
+  Receipt,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -15,6 +16,7 @@ import {
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
+import KassaSection from '../components/KassaSection';
 import SalesDashboard from '../components/SalesDashboard';
 import StaffPayroll from '../components/StaffPayroll';
 import AddDishModal from '../components/ui/AddDishModal';
@@ -28,10 +30,22 @@ import { formatPrice } from '../data/menuData';
 import { pingSupabase, supabaseDelete, supabaseInsert, supabaseSelect } from '../lib/supabase';
 
 const ADMIN_SESSION_KEY = 'nazirabegim_admin_ok';
+const ADMIN_CREDS_KEY = 'nazirabegim_admin_creds';
 const CUSTOM_DISHES_KEY = 'nazirabegim_custom_dishes';
 const ROOMS_KEY = 'nazirabegim_rooms';
 
-const ADMIN_PIN = '1234';
+function getSavedAdminPassword() {
+  try {
+    const raw = localStorage.getItem(ADMIN_CREDS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.password) return parsed.password;
+    }
+  } catch {
+    // ignore
+  }
+  return '1234';
+}
 
 const ADMIN_UI = {
   uz: {
@@ -44,7 +58,8 @@ const ADMIN_UI = {
     panelTitle: 'Admin Panel',
     logout: 'Chiqish',
     tabs: {
-      kassa: 'Kassa Hisoboti',
+      pos: 'Kassa (POS)',
+      kassa: 'Kunlik Atchot',
       reservations: 'Bronlar (Supabase)',
       staff: 'Ishchilar va Maosh',
       menu: 'Menyu (Taom qoʻshish)',
@@ -71,7 +86,8 @@ const ADMIN_UI = {
     panelTitle: 'Админ-панель',
     logout: 'Выйти',
     tabs: {
-      kassa: 'Отчёт кассы',
+      pos: 'Касса (POS)',
+      kassa: 'Дневной отчёт',
       reservations: 'Брони (Supabase)',
       staff: 'Сотрудники и оплата',
       menu: 'Меню (Добавить блюдо)',
@@ -98,7 +114,8 @@ const ADMIN_UI = {
     panelTitle: 'Admin Panel',
     logout: 'Log Out',
     tabs: {
-      kassa: 'Kassa Analytics',
+      pos: 'Kassa (POS)',
+      kassa: 'Daily Report',
       reservations: 'Reservations (Supabase)',
       staff: 'Staff & Wages',
       menu: 'Menu Manager',
@@ -172,7 +189,7 @@ export default function AdminPage() {
 
   const handlePinSubmit = (e) => {
     e.preventDefault();
-    if (pin.trim() === ADMIN_PIN) {
+    if (pin.trim() === getSavedAdminPassword()) {
       sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
       setUnlocked(true);
       setPinError('');
@@ -251,6 +268,7 @@ export default function AdminPage() {
   }
 
   const tabs = [
+    { id: 'pos', label: ui.tabs.pos, icon: Receipt },
     { id: 'kassa', label: ui.tabs.kassa, icon: BarChart3 },
     { id: 'reservations', label: ui.tabs.reservations, icon: CalendarDays },
     { id: 'staff', label: ui.tabs.staff, icon: Users },
@@ -331,6 +349,13 @@ export default function AdminPage() {
             );
           })}
         </div>
+
+        {/* Tab 0: Admin Kassa POS (moved completely out of visitor site) */}
+        {activeTab === 'pos' && (
+          <div className="animate-fade-in overflow-hidden rounded-[2rem] shadow-2xl">
+            <KassaSection />
+          </div>
+        )}
 
         {/* Tab 1: Kassa Analytics + Z-Report */}
         {activeTab === 'kassa' && (

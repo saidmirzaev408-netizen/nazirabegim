@@ -46,11 +46,22 @@ create table if not exists public.staff (
   created_at timestamptz default now()
 );
 
+-- 5. Registered Guests (Login / Register accounts)
+create table if not exists public.app_users (
+  id bigint generated always as identity primary key,
+  name text not null,
+  phone text not null,
+  email text,
+  password_hash text not null,
+  created_at timestamptz default now()
+);
+
 -- Enable Row Level Security with public demo policies for the Publishable key
 alter table public.reservations enable row level security;
 alter table public.orders enable row level security;
 alter table public.custom_dishes enable row level security;
 alter table public.staff enable row level security;
+alter table public.app_users enable row level security;
 
 drop policy if exists "Allow public all reservations" on public.reservations;
 create policy "Allow public all reservations" on public.reservations for all using (true) with check (true);
@@ -63,3 +74,6 @@ create policy "Allow public all custom_dishes" on public.custom_dishes for all u
 
 drop policy if exists "Allow public all staff" on public.staff;
 create policy "Allow public all staff" on public.staff for all using (true) with check (true);
+
+drop policy if exists "Allow public all app_users" on public.app_users;
+create policy "Allow public all app_users" on public.app_users for all using (true) with check (true);

@@ -1,23 +1,60 @@
 /**
- * MOCK authentication service (front-end only, for demo purposes).
- * Users are kept in localStorage and passwords are SHA-256 hashed in the browser.
- *
- * ⚠️ In production replace these functions with real API calls
- * (e.g. POST /api/auth/login) – never trust client-side auth.
+ * Authentication service with Supabase sync + localStorage fallback.
+ * Works both on localhost/HTTPS and over local Wi-Fi HTTP (safe hash fallback).
  */
 import { EMAIL_REGEX, onlyDigits } from '../utils/validation';
+import { supabaseInsert, supabaseSelect } from '../lib/supabase';
 
 const USERS_KEY = 'nazirabegim_users';
 const SESSION_KEY = 'nazirabegim_session';
 
+const MESSAGES = {
+  uz: {
+    phoneExists: 'Bu telefon raqam bilan hisob allaqachon mavjud.',
+    emailExists: 'Bu elektron pochta allaqachon roʻyxatdan oʻtgan.',
+    notFound: 'Bu telefon yoki pochta bilan hisob topilmadi. Avval "Roʻyxatdan oʻtish" boʻlimidan hisob yarating.',
+    wrongPass: 'Parol notoʻgʻri. Qayta urinib koʻring.',
+  },
+  ru: {
+    phoneExists: 'Аккаунт с этим номером телефона уже существует.',
+    emailExists: 'Эта эл. почта уже зарегистрирована.',
+    notFound: 'Аккаунт с этим телефоном или почтой не найден. Сначала зарегистрируйтесь во вкладке «Регистрация».',
+    wrongPass: 'Неверный пароль. Попробуйте ещё раз.',
+  },
+  en: {
+    phoneExists: 'An account with this phone number already exists.',
+    emailExists: 'This email is already registered.',
+    notFound: 'No account found with this phone or email. Please register first.',
+    wrongPass: 'Incorrect password. Please try again.',
+  },
+};
+
+const getMsg = () => {
+  const lang = (typeof document !== 'undefined' && document.documentElement.lang) || 'uz';
+  return MESSAGES[lang] ?? MESSAGES.en;
+};
+
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Works even on non-HTTPS local Wi-Fi (http://192.168.x.x) where crypto.subtle is undefined */
 async function hashPassword(password) {
-  const data = new TextEncoder().encode(password);
-  const buffer = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(buffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    try {
+      const data = new TextEncoder().encode(password);
+      const buffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buffer))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    } catch {
+      // fall through to JS hash
+    }
+  }
+  let h = 2166136261;
+  for (let i = 0; i < password.length; i++) {
+    h ^= password.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fnv-${(h >>> 0).toString(16)}`;
 }
 
 const readUsers = () => {
@@ -27,12 +64,16 @@ const readUsers = () => {
     return [];
   }
 };
-const writeUsers = (users) => localStorage.setItem(USERS_KEY, JSON.stringify(users));
+const writeUsers = (users) => {
+  try {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  } catch {
+    // ignore
+  }
+};
 
-// Public user object – never expose the password hash to the UI
 const toPublicUser = ({ id, name, phone, email }) => ({ id, name, phone, email });
 
-/** Save the session in localStorage ("remember me") or sessionStorage (until tab closes) */
 function saveSession(user, remember) {
   clearSession();
   (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, JSON.stringify(user));
@@ -53,27 +94,38 @@ export function getSession() {
 }
 
 export async function registerUser({ name, phone, email, password }) {
-  await delay(900); // simulate network latency
+  await delay(400);
+  const msg = getMsg();
   const users = readUsers();
   const normalizedPhone = onlyDigits(phone);
   const normalizedEmail = email.trim().toLowerCase();
 
   if (users.some((u) => u.phone === normalizedPhone)) {
-    throw new Error('Bu telefon raqam bilan hisob allaqachon mavjud.');
+    throw new Error(msg.phoneExists);
   }
   if (normalizedEmail && users.some((u) => u.email === normalizedEmail)) {
-    throw new Error('Bu elektron pochta allaqachon roʻyxatdan oʻtgan.');
+    throw new Error(msg.emailExists);
   }
 
+  const passwordHash = await hashPassword(password);
   const user = {
-    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
     name: name.trim(),
     phone: normalizedPhone,
     email: normalizedEmail,
-    passwordHash: await hashPassword(password),
+    passwordHash,
     createdAt: new Date().toISOString(),
   };
+
   writeUsers([...users, user]);
+
+  // Also sync to Supabase `app_users` table (non-blocking if table not yet created)
+  supabaseInsert('app_users', {
+    name: user.name,
+    phone: user.phone,
+    email: user.email || null,
+    password_hash: passwordHash,
+  });
 
   const publicUser = toPublicUser(user);
   saveSession(publicUser, true);
@@ -81,21 +133,46 @@ export async function registerUser({ name, phone, email, password }) {
 }
 
 export async function loginUser({ identifier, password, remember }) {
-  await delay(800);
+  await delay(400);
+  const msg = getMsg();
   const value = identifier.trim().toLowerCase();
   const isEmail = EMAIL_REGEX.test(value);
+  const normalizedPhone = onlyDigits(value);
   const users = readUsers();
 
-  const user = users.find((u) => (isEmail ? u.email === value : u.phone === onlyDigits(value)));
-  const hash = await hashPassword(password);
+  // 1. Check localStorage first
+  let user = users.find((u) => (isEmail ? u.email === value : u.phone === normalizedPhone));
 
-  // Same message for both cases so attackers can't tell which accounts exist
-  if (!user || user.passwordHash !== hash) {
-    throw new Error('Telefon/pochta yoki parol notoʻgʻri.');
+  // 2. If not in localStorage, check Supabase `app_users`
+  if (!user) {
+    const filter = isEmail
+      ? `email=eq.${encodeURIComponent(value)}&select=*`
+      : `phone=eq.${encodeURIComponent(normalizedPhone)}&select=*`;
+    const { data } = await supabaseSelect('app_users', filter);
+    if (Array.isArray(data) && data.length > 0) {
+      const row = data[0];
+      user = {
+        id: String(row.id),
+        name: row.name,
+        phone: row.phone,
+        email: row.email || '',
+        passwordHash: row.password_hash,
+      };
+      // Cache locally for fast future logins
+      writeUsers([...users, user]);
+    }
+  }
+
+  if (!user) {
+    throw new Error(msg.notFound);
+  }
+
+  const hash = await hashPassword(password);
+  if (user.passwordHash !== hash) {
+    throw new Error(msg.wrongPass);
   }
 
   const publicUser = toPublicUser(user);
   saveSession(publicUser, remember);
   return publicUser;
 }
-

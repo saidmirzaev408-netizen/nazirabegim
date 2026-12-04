@@ -4,7 +4,6 @@ import Hero from '../components/Hero';
 import About from '../components/About';
 import Menu from '../components/Menu';
 import Rooms from '../components/Rooms';
-import KassaSection from '../components/KassaSection';
 import Gallery from '../components/Gallery';
 import Reviews from '../components/Reviews';
 import ReservationForm from '../components/ReservationForm';
@@ -60,7 +59,6 @@ export default function HomePage() {
         <About />
         <Menu />
         <Rooms rooms={rooms} onSelectRoom={setSelectedRoom} />
-        <KassaSection />
         <Gallery />
         <Reviews />
         <ReservationForm

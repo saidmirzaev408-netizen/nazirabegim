@@ -11,7 +11,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useCart } from '../context/CartContext';
 
 const SECTION_IDS = NAV_LINKS.map((link) => link.id);
-const KASSA_LABEL = { uz: 'Kassa', ru: 'Касса', en: 'Cart' };
+const CART_LABEL = { uz: 'Savat', ru: 'Корзина', en: 'Cart' };
 
 /** Compact live ticking clock & date pill in mirror-glass style */
 function LiveClock({ solid }) {
@@ -80,7 +80,7 @@ export default function Navbar() {
 
   const solid = scrolled || isOpen;
   const closeMenu = () => setIsOpen(false);
-  const kassaText = KASSA_LABEL[lang] ?? 'Kassa';
+  const kassaText = CART_LABEL[lang] ?? 'Cart';
 
   return (
     <header
