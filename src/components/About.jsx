@@ -63,7 +63,7 @@ export default function About() {
   ];
 
   const stats = [
-    { icon: Award, value: 17, suffix: '+', label: t.about.statYears },
+    { icon: Award, value: 6, suffix: '+', label: t.about.statYears },
     { icon: ChefHat, value: 80, suffix: '+', label: t.about.statDishes },
     { icon: Users, value: 50000, suffix: '+', label: t.about.statGuests },
   ];
@@ -86,7 +86,7 @@ export default function About() {
           />
           {/* Floating badge */}
           <div className="absolute -left-2 bottom-10 flex h-28 w-28 flex-col items-center justify-center rounded-full bg-brand-gold text-center text-white shadow-xl ring-8 ring-brand-cream-light sm:left-6">
-            <span className="font-serif text-3xl font-bold leading-none">2009</span>
+            <span className="font-serif text-3xl font-bold leading-none">2020</span>
             <span className="mt-1 text-[10px] font-semibold uppercase tracking-widest">{t.about.since}</span>
           </div>
         </Reveal>
@@ -98,7 +98,7 @@ export default function About() {
           <Reveal className="space-y-5 text-base leading-relaxed text-stone-600 sm:text-lg">
             <p>
               {t.about.p1a}
-              <strong className="font-semibold text-brand-green">Nazira-opa</strong>
+              <strong className="font-semibold text-brand-green">Nazirabegim</strong>
               {t.about.p1b}
             </p>
             <p>{t.about.p2}</p>

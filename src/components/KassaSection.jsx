@@ -17,6 +17,7 @@ import SectionHeading from './ui/SectionHeading';
 import Reveal from './ui/Reveal';
 import SmartImage from './ui/SmartImage';
 import ReceiptCard from './ui/ReceiptCard';
+import PlasticCardBox, { getBossCard } from './ui/PlasticCardBox';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -138,7 +139,8 @@ export default function KassaSection() {
   const ui = UI[lang] ?? UI.en;
 
   const [orderType, setOrderType] = useState('dineIn');
-  const [payment, setPayment] = useState('payme');
+  const [payment, setPayment] = useState('card');
+  const [selectedCard, setSelectedCard] = useState(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
@@ -178,7 +180,10 @@ export default function KassaSection() {
     setLoading(true);
     setTimeout(() => {
       const orderNumber = `NB-${Math.floor(1000 + Math.random() * 9000)}`;
-      const paymentLabel = paymentMethods.find((p) => p.id === payment)?.label ?? payment;
+      const baseLabel = paymentMethods.find((p) => p.id === payment)?.label ?? payment;
+      const boss = getBossCard();
+      const paymentLabel =
+        payment !== 'cash' ? `${boss.brand} → •••• ${boss.number.slice(-4)}` : baseLabel;
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setReceipt({
         orderNumber,
@@ -334,136 +339,137 @@ export default function KassaSection() {
             />
 
             <div className="relative z-10">
-            {receipt ? (
-              <ReceiptCard receipt={receipt} orderType={orderType} onNewOrder={() => setReceipt(null)} />
-            ) : (
-              <form onSubmit={handlePay} className="space-y-5">
-                <div className="flex items-center gap-2.5 border-b border-white/15 pb-4">
-                  <Receipt className="h-6 w-6 text-brand-gold-light" aria-hidden="true" />
-                  <h3 className="font-serif text-2xl font-bold text-brand-cream">{ui.title}</h3>
-                </div>
-
-                {/* Order type – smoked mirror glass */}
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-gold-light">
-                    {ui.orderType}
-                  </p>
-                  <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/20 bg-white/10 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
-                    {[
-                      { id: 'dineIn', label: ui.dineIn, icon: UtensilsCrossed },
-                      { id: 'delivery', label: ui.delivery, icon: Truck },
-                      { id: 'pickup', label: ui.pickup, icon: ShoppingBag },
-                    ].map(({ id, label, icon: Icon }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setOrderType(id)}
-                        className={`flex flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold transition-all ${
-                          orderType === id
-                            ? 'bg-gradient-to-b from-brand-gold-light to-brand-gold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_16px_-4px_rgba(217,119,6,0.55)]'
-                            : 'text-brand-cream/80 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                        <span>{label}</span>
-                      </button>
-                    ))}
+              {receipt ? (
+                <ReceiptCard receipt={receipt} orderType={orderType} onNewOrder={() => setReceipt(null)} />
+              ) : (
+                <form onSubmit={handlePay} className="space-y-5">
+                  <div className="flex items-center gap-2.5 border-b border-white/15 pb-4">
+                    <Receipt className="h-6 w-6 text-brand-gold-light" aria-hidden="true" />
+                    <h3 className="font-serif text-2xl font-bold text-brand-cream">{ui.title}</h3>
                   </div>
-                </div>
 
-                {/* Payment methods – frosted mirror pills */}
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-gold-light">
-                    {ui.paymentTitle}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {paymentMethods.map(({ id, label, icon: Icon }) => {
-                      const active = payment === id;
-                      return (
+                  {/* Order type – smoked mirror glass */}
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-gold-light">
+                      {ui.orderType}
+                    </p>
+                    <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/20 bg-white/10 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
+                      {[
+                        { id: 'dineIn', label: ui.dineIn, icon: UtensilsCrossed },
+                        { id: 'delivery', label: ui.delivery, icon: Truck },
+                        { id: 'pickup', label: ui.pickup, icon: ShoppingBag },
+                      ].map(({ id, label, icon: Icon }) => (
                         <button
                           key={id}
                           type="button"
-                          onClick={() => setPayment(id)}
-                          className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold backdrop-blur-md transition-all ${
-                            active
-                              ? 'border-amber-200/60 bg-gradient-to-r from-brand-gold to-brand-gold-light text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_8px_18px_-4px_rgba(217,119,6,0.5)]'
-                              : 'border-white/20 bg-white/10 text-brand-cream/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:border-white/35 hover:bg-white/15'
-                          }`}
+                          onClick={() => setOrderType(id)}
+                          className={`flex flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold transition-all ${orderType === id
+                              ? 'bg-gradient-to-b from-brand-gold-light to-brand-gold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_16px_-4px_rgba(217,119,6,0.55)]'
+                              : 'text-brand-cream/80 hover:bg-white/10 hover:text-white'
+                            }`}
                         >
-                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{label}</span>
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                          <span>{label}</span>
                         </button>
-                      );
-                    })}
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                {/* Customer inputs – frosted glass */}
-                <div className="space-y-2.5">
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={ui.namePh}
-                    className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
-                  />
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder={ui.phonePh}
-                    className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder={ui.notePh}
-                    className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
-                  />
-                </div>
-
-                {error && (
-                  <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/20 px-3.5 py-2 text-xs text-red-100 backdrop-blur-md">
-                    {error}
-                  </p>
-                )}
-
-                {/* Totals – smoked glass summary card */}
-                <div className="space-y-1.5 rounded-2xl border border-white/20 bg-black/25 p-4 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-md">
-                  <div className="flex justify-between text-brand-cream/80">
-                    <span>{ui.subtotal}</span>
-                    <span>{formatPrice(subtotal)}</span>
+                  {/* Payment methods – frosted mirror pills */}
+                  <div>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-gold-light">
+                      {ui.paymentTitle}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {paymentMethods.map(({ id, label, icon: Icon }) => {
+                        const active = payment === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => setPayment(id)}
+                            className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold backdrop-blur-md transition-all ${active
+                                ? 'border-amber-200/60 bg-gradient-to-r from-brand-gold to-brand-gold-light text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_8px_18px_-4px_rgba(217,119,6,0.5)]'
+                                : 'border-white/20 bg-white/10 text-brand-cream/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:border-white/35 hover:bg-white/15'
+                              }`}
+                          >
+                            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="flex justify-between text-brand-cream/80">
-                    <span>{orderType === 'dineIn' ? ui.service : ui.deliveryFee}</span>
-                    <span>{extraFee > 0 ? formatPrice(extraFee) : ui.free}</span>
-                  </div>
-                  <div className="flex justify-between border-t border-white/15 pt-2 text-lg font-bold">
-                    <span className="text-brand-cream">{ui.total}</span>
-                    <span className="text-brand-gold-light">{formatPrice(total)}</span>
-                  </div>
-                </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn-gold w-full border border-amber-200/40 bg-gradient-to-r from-brand-gold via-brand-gold-light to-brand-gold py-4 text-base shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_12px_28px_-6px_rgba(217,119,6,0.55)] disabled:opacity-70"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                      {ui.processing}
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                      {ui.payBtn}
-                    </>
+                  {/* Boss receiving card for electronic transfers (editable right here in Admin Kassa) */}
+                  {payment !== 'cash' && <PlasticCardBox mode="pay" allowEdit variant="dark" amount={total} />}
+
+                  {/* Customer inputs – frosted glass */}
+                  <div className="space-y-2.5">
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={ui.namePh}
+                      className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
+                    />
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder={ui.phonePh}
+                      className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder={ui.notePh}
+                      className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-brand-cream/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-colors focus:border-brand-gold-light focus:bg-white/15 focus:outline-none"
+                    />
+                  </div>
+
+                  {error && (
+                    <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/20 px-3.5 py-2 text-xs text-red-100 backdrop-blur-md">
+                      {error}
+                    </p>
                   )}
-                </button>
-              </form>
-            )}
+
+                  {/* Totals – smoked glass summary card */}
+                  <div className="space-y-1.5 rounded-2xl border border-white/20 bg-black/25 p-4 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] backdrop-blur-md">
+                    <div className="flex justify-between text-brand-cream/80">
+                      <span>{ui.subtotal}</span>
+                      <span>{formatPrice(subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between text-brand-cream/80">
+                      <span>{orderType === 'dineIn' ? ui.service : ui.deliveryFee}</span>
+                      <span>{extraFee > 0 ? formatPrice(extraFee) : ui.free}</span>
+                    </div>
+                    <div className="flex justify-between border-t border-white/15 pt-2 text-lg font-bold">
+                      <span className="text-brand-cream">{ui.total}</span>
+                      <span className="text-brand-gold-light">{formatPrice(total)}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="btn-gold w-full border border-amber-200/40 bg-gradient-to-r from-brand-gold via-brand-gold-light to-brand-gold py-4 text-base shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_12px_28px_-6px_rgba(217,119,6,0.55)] disabled:opacity-70"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                        {ui.processing}
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                        {ui.payBtn}
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
             </div>
           </div>
         </Reveal>

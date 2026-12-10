@@ -15,7 +15,7 @@ export const LANGUAGES = [
 
 export const translations = {
   uz: {
-    siteTitle: 'Nazirabegim – Toshkentdagi haqiqiy oʻzbek taomlari',
+    siteTitle: 'Nazirabegim – Quvasoydagi haqiqiy oʻzbek taomlari',
     loginTitle: 'Kirish – Nazirabegim',
     registerTitle: 'Roʻyxatdan oʻtish – Nazirabegim',
     taglineShort: 'Oʻzbek taomlari',
@@ -35,7 +35,7 @@ export const translations = {
       logout: 'Chiqish',
     },
     hero: {
-      badge: 'Haqiqiy oʻzbek oshxonasi · 2009-yildan beri',
+      badge: 'Haqiqiy oʻzbek oshxonasi · 2020-yildan beri',
       desc: 'Qozon oshi, tandir noni va xushboʻy koʻk choy ifori sizni oila aʼzosidek kutib oladigan maskan. Ipak yoʻli taʼmini his qiling.',
       viewMenu: 'Menyuni koʻrish',
       bookTable: 'Stol band qilish',
@@ -45,10 +45,10 @@ export const translations = {
     },
     about: {
       eyebrow: 'Bizning tarix',
-      title: 'Oʻzbek mehmondoʻstligi taʼmi',
-      p1a: 'Nazirabegim 2009-yilda Toshkent markazida kichik oilaviy oshxona sifatida ish boshlagan. Asoschi ',
-      p1b: ' toʻy oshlari, tonggi bozor somsasi va yaqinlarni birlashtiruvchi koʻk choy anʼanasini ulashishni istagan.',
-      p2: 'Bugun ham oshpazlarimiz uning qoʻlyozma retseptlariga amal qiladi. Har bir taom qoʻlda, mehr bilan tayyorlanib, Rishton sopoli va suzani bilan bezatilgan zalda tortiladi.',
+      title: 'Quvasoyda tugʻilgan iliq maskan',
+      p1a: '2020-yilda Quvasoy shahrining Azizov koʻchasida bir ezgu orzu bilan ',
+      p1b: ' restorani oʻz eshiklarini ochdi — har bir oila, doʻstlar davrasi va shahar mehmonlari oʻzini uydagidek his qiladigan shinam dasturxon yaratish.',
+      p2: 'Ilk kundan boshlab biz sifat, halollik va haqiqiy Fargʻona taʼmini birinchi oʻringa qoʻydik. Bugun Quvasoyda toʻkin milliy taomlar, choʻgʻda pishgan shashliklar, shinam VIP xonalar va tezkor yetkazib berish bilan mehmonlarimiz ishonchini qozonib kelmoqdamiz.',
       f1Title: 'Qozon va Tandir',
       f1Text: 'Choʻyan qozonlar va loy tandirlarda ochiq olovda pishiriladi.',
       f2Title: 'Yangi va mahalliy',
@@ -115,7 +115,7 @@ export const translations = {
     contact: {
       eyebrow: 'Bizga tashrif buyuring',
       title: 'Nazirabegim manzili',
-      subtitle: 'Toshkent markazida, Amir Temur xiyobonidan bir necha daqiqalik piyoda yoʻlda.',
+      subtitle: 'Quvasoy shahri markazida, Azizov koʻchasi 190-uyda sizni kutib qolamiz.',
       address: 'Manzil',
       phone: 'Telefon',
       email: 'Elektron pochta',
@@ -123,7 +123,7 @@ export const translations = {
       follow: 'Bizni kuzating',
     },
     footer: {
-      desc: '2009-yildan beri mehr bilan tayyorlanadigan haqiqiy oʻzbek taomlari. Mehmon boʻlib keling, oiladek keting.',
+      desc: '2020-yildan beri Quvasoyda mehr bilan tayyorlanadigan haqiqiy oʻzbek taomlari. Mehmon boʻlib keling, oiladek keting.',
       quickLinks: 'Tezkor havolalar',
       contact: 'Aloqa',
       hours: 'Ish vaqti',
@@ -173,7 +173,7 @@ export const translations = {
   },
 
   ru: {
-    siteTitle: 'Nazirabegim – Настоящая узбекская кухня в Ташкенте',
+    siteTitle: 'Nazirabegim – Настоящая узбекская кухня в Кувасае',
     loginTitle: 'Вход – Nazirabegim',
     registerTitle: 'Регистрация – Nazirabegim',
     taglineShort: 'Узбекская кухня',
@@ -193,7 +193,7 @@ export const translations = {
       logout: 'Выйти',
     },
     hero: {
-      badge: 'Настоящая узбекская кухня · С 2009 года',
+      badge: 'Настоящая узбекская кухня · С 2020 года',
       desc: 'Место, где аромат плова из казана, горячей лепёшки из тандыра и зелёного чая встречает вас как родных. Почувствуйте вкус Шёлкового пути.',
       viewMenu: 'Смотреть меню',
       bookTable: 'Забронировать стол',
@@ -203,10 +203,10 @@ export const translations = {
     },
     about: {
       eyebrow: 'Наша история',
-      title: 'Вкус узбекского гостеприимства',
-      p1a: 'Nazirabegim открылся в 2009 году как небольшая семейная кухня в центре Ташкента. Основательница ',
-      p1b: ' хотела поделиться блюдами своего детства — праздничным пловом, утренней самсой и ароматным зелёным чаем.',
-      p2: 'Сегодня наши повара по-прежнему готовят по её рукописным рецептам. Каждое блюдо подаётся в зале с риштанской керамикой и вышивкой сюзане.',
+      title: 'Уютный дом вкуса в сердце Кувасая',
+      p1a: 'В 2020 году в городе Кувасай на улице Азизова открыл свои двери ресторан ',
+      p1b: ' — с простой и искренней идеей: создать место, где каждая семья, компания друзей и гость города сможет отдохнуть душой за щедрым дастарханом.',
+      p2: 'С первого дня нашим главным принципом стали свежесть продуктов, чистота и настоящий ферганский вкус. Сегодня жители Кувасая выбирают нас за сочные шашлыки на углях, национальные блюда, уютные VIP-комнаты и быструю доставку.',
       f1Title: 'Казан и Тандыр',
       f1Text: 'Готовим на живом огне в чугунных казанах и глиняных тандырах.',
       f2Title: 'Свежие продукты',
@@ -273,7 +273,7 @@ export const translations = {
     contact: {
       eyebrow: 'Приходите в гости',
       title: 'Как найти Nazirabegim',
-      subtitle: 'В самом центре Ташкента, в нескольких минутах ходьбы от сквера Амира Темура.',
+      subtitle: 'В центре города Кувасай, улица Азизова 190 — ждём вас каждый день.',
       address: 'Адрес',
       phone: 'Телефон',
       email: 'Эл. почта',
@@ -281,7 +281,7 @@ export const translations = {
       follow: 'Мы в соцсетях',
     },
     footer: {
-      desc: 'Настоящая узбекская кухня, приготовленная с любовью с 2009 года. Приходите как гость, уходите как семья.',
+      desc: 'Настоящая узбекская кухня в Кувасае с 2020 года. Приходите как гость, уходите как семья.',
       quickLinks: 'Быстрые ссылки',
       contact: 'Контакты',
       hours: 'Часы работы',
@@ -331,7 +331,7 @@ export const translations = {
   },
 
   en: {
-    siteTitle: 'Nazirabegim – Authentic Uzbek Cuisine in Tashkent',
+    siteTitle: 'Nazirabegim – Authentic Uzbek Cuisine in Quvasoy',
     loginTitle: 'Sign In – Nazirabegim',
     registerTitle: 'Register – Nazirabegim',
     taglineShort: 'Uzbek Cuisine',
@@ -351,7 +351,7 @@ export const translations = {
       logout: 'Log Out',
     },
     hero: {
-      badge: 'Authentic Uzbek Cuisine · Since 2009',
+      badge: 'Authentic Uzbek Cuisine · Since 2020',
       desc: 'Where the aroma of kazan plov, tandoor-fresh bread and fragrant green tea welcomes you like family. Taste the soul of the Silk Road.',
       viewMenu: 'View Menu',
       bookTable: 'Book a Table',
@@ -361,10 +361,10 @@ export const translations = {
     },
     about: {
       eyebrow: 'Our Story',
-      title: 'A Taste of Uzbek Hospitality',
-      p1a: 'Nazirabegim began in 2009 as a small family kitchen in the heart of Tashkent. Our founder, ',
-      p1b: ', wanted to share the dishes she grew up with — wedding plov, morning samsa and pots of green tea that bring people together.',
-      p2: 'Today our chefs still follow her handwritten recipes. Every dish is prepared by hand and served in a hall decorated with Rishtan ceramics and suzani.',
+      title: 'A Warm Gathering Place Born in Quvasoy',
+      p1a: 'In 2020, on Azizov Street in Quvasoy, ',
+      p1b: ' opened its doors with a heartfelt dream — to create a welcoming table where families, friends, and travellers feel right at home.',
+      p2: 'From day one, freshness, genuine hospitality, and authentic Fergana Valley flavour have guided our kitchen. Today, guests across Quvasoy trust us for charcoal-grilled shashlik, classic Uzbek dishes, cozy VIP rooms, and fast delivery.',
       f1Title: 'Kazan & Tandoor',
       f1Text: 'Cooked over open fire in cast-iron kazans and clay tandoors.',
       f2Title: 'Fresh & Local',
@@ -431,7 +431,7 @@ export const translations = {
     contact: {
       eyebrow: 'Visit Us',
       title: 'Find Nazirabegim',
-      subtitle: 'In the heart of Tashkent, a few minutes’ walk from Amir Temur Square.',
+      subtitle: 'Located in Quvasoy, 190 Azizov Street, Fergana Region — we welcome you daily.',
       address: 'Address',
       phone: 'Phone',
       email: 'Email',
@@ -439,7 +439,7 @@ export const translations = {
       follow: 'Follow us',
     },
     footer: {
-      desc: 'Authentic Uzbek cuisine cooked with love since 2009. Come as a guest, leave as family.',
+      desc: 'Authentic Uzbek cuisine in Quvasoy since 2020. Come as a guest, leave as family.',
       quickLinks: 'Quick Links',
       contact: 'Contact',
       hours: 'Opening Hours',

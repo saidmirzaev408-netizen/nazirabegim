@@ -21,6 +21,7 @@ import { useLanguage } from '../context/LanguageContext';
 import useLockBodyScroll from '../hooks/useLockBodyScroll';
 import SmartImage from './ui/SmartImage';
 import ReceiptCard from './ui/ReceiptCard';
+import PlasticCardBox, { getBossCard } from './ui/PlasticCardBox';
 import { formatPrice } from '../data/menuData';
 import { DISH_TRANSLATIONS } from '../data/contentTranslations';
 
@@ -143,7 +144,8 @@ export default function CartDrawer() {
 
   const [step, setStep] = useState('cart'); // 'cart' | 'checkout' | 'receipt'
   const [orderType, setOrderType] = useState('dineIn'); // 'dineIn' | 'delivery' | 'pickup'
-  const [payment, setPayment] = useState('payme'); // 'cash' | 'card' | 'click' | 'payme'
+  const [payment, setPayment] = useState('card'); // 'cash' | 'card' | 'click' | 'payme'
+  const [selectedCard, setSelectedCard] = useState(null);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [addressNote, setAddressNote] = useState('');
@@ -189,7 +191,10 @@ export default function CartDrawer() {
     setLoading(true);
     setTimeout(() => {
       const orderNumber = `NB-${Math.floor(1000 + Math.random() * 9000)}`;
-      const paymentLabel = paymentOptions.find((p) => p.id === payment)?.label ?? payment;
+      const baseLabel = paymentOptions.find((p) => p.id === payment)?.label ?? payment;
+      const boss = getBossCard();
+      const paymentLabel =
+        payment !== 'cash' ? `${boss.brand} → •••• ${boss.number.slice(-4)}` : baseLabel;
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setReceipt({
         orderNumber,
@@ -333,11 +338,10 @@ export default function CartDrawer() {
                           key={id}
                           type="button"
                           onClick={() => setOrderType(id)}
-                          className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold transition-all ${
-                            orderType === id
+                          className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold transition-all ${orderType === id
                               ? 'bg-brand-green text-brand-cream shadow'
                               : 'text-brand-brown/75 hover:text-brand-green'
-                          }`}
+                            }`}
                         >
                           <Icon className="h-4 w-4" aria-hidden="true" />
                           <span>{label}</span>
@@ -436,11 +440,10 @@ export default function CartDrawer() {
                             key={id}
                             type="button"
                             onClick={() => setPayment(id)}
-                            className={`flex items-center gap-2.5 rounded-2xl border-2 px-3.5 py-3 text-left text-sm font-semibold transition-all ${
-                              active
+                            className={`flex items-center gap-2.5 rounded-2xl border-2 px-3.5 py-3 text-left text-sm font-semibold transition-all ${active
                                 ? 'border-brand-gold bg-brand-green text-brand-cream shadow-md'
                                 : 'border-stone-200 bg-white text-brand-brown hover:border-brand-gold/50'
-                            }`}
+                              }`}
                           >
                             <Icon
                               className={`h-4 w-4 shrink-0 ${active ? 'text-brand-gold-light' : 'text-brand-green'}`}
@@ -452,6 +455,9 @@ export default function CartDrawer() {
                       })}
                     </div>
                   </div>
+
+                  {/* Boss receiving card for electronic transfers */}
+                  {payment !== 'cash' && <PlasticCardBox mode="pay" variant="light" amount={total} />}
 
                   {/* Customer inputs */}
                   <div className="space-y-3.5">

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { MapPin, Phone, Mail, Clock, Search, X, Layers, Navigation, ZoomIn, ZoomOut, Maximize2, Minimize2 } from 'lucide-react';
 import SectionHeading from './ui/SectionHeading';
 import Reveal from './ui/Reveal';
-import QrShareModal, { QrMiniCard } from './ui/QrShareModal';
 import { CONTACT_INFO, SOCIAL_LINKS, WORKING_HOURS } from '../data/siteData';
 import { SITE_TEXT } from '../data/contentTranslations';
 import { useLanguage } from '../context/LanguageContext';
@@ -39,7 +38,6 @@ const QUICK_PLACES = [
 ];
 
 export default function Contact() {
-  const [qrOpen, setQrOpen] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [mapQuery, setMapQuery] = useState(CONTACT_INFO.mapQuery);
   const [mapType, setMapType] = useState('k'); // 'k' = clean HD satellite (no third-party POI clutter), 'm' = standard map
@@ -49,7 +47,6 @@ export default function Contact() {
 
   const site = SITE_TEXT[lang] ?? SITE_TEXT.en;
   const mapUi = MAP_UI[lang] ?? MAP_UI.en;
-  const isHomePin = mapQuery === CONTACT_INFO.mapQuery;
 
   const hoursList = [
     { days: site.weekdays, hours: WORKING_HOURS[0].hours },
@@ -152,10 +149,6 @@ export default function Contact() {
                   </li>
                 ))}
               </ul>
-            </Reveal>
-
-            <Reveal delay={450}>
-              <QrMiniCard onOpenModal={() => setQrOpen(true)} />
             </Reveal>
           </div>
 
@@ -289,33 +282,19 @@ export default function Contact() {
               </div>
             </div>
 
-            {/* Embedded Google Map + Custom Nazirabegim Pin Label */}
-            <div className="relative flex-1 min-h-[380px]">
-              <iframe
-                key={mapSrc}
-                title={`Map showing ${mapQuery}`}
-                src={mapSrc}
-                className="h-full min-h-[380px] w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
-
-              {isHomePin && (
-                <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 translate-y-2">
-                  <div className="inline-flex items-center gap-2 rounded-full border-2 border-brand-gold bg-[#0f3d21]/95 px-4 py-1.5 text-brand-cream shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
-                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand-gold-light" aria-hidden="true" />
-                    <span className="font-serif text-sm font-bold tracking-wide text-white">Nazirabegim</span>
-                    <span className="text-[11px] font-medium text-brand-gold-light">· Quvasoy</span>
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* Embedded Google Map */}
+            <iframe
+              key={mapSrc}
+              title={`Map showing ${mapQuery}`}
+              src={mapSrc}
+              className="w-full flex-1 min-h-[380px] border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
           </Reveal>
         </div>
       </div>
-
-      <QrShareModal isOpen={qrOpen} onClose={() => setQrOpen(false)} />
     </section>
   );
 }

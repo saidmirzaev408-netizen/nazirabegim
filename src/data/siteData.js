@@ -73,7 +73,7 @@ export const GALLERY_IMAGES = [
   },
   {
     id: 7,
-    src: wikimedia("Teapot with glass 'piala'.jpg", 1200),
+    src: wikimedia('Cup of green tea and tea pot on table.jpg', 1200),
     alt: 'Green tea poured into a traditional piala cup',
     span: '',
   },

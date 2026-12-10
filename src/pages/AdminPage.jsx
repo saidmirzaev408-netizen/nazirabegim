@@ -20,40 +20,44 @@ import KassaSection from '../components/KassaSection';
 import SalesDashboard from '../components/SalesDashboard';
 import StaffPayroll from '../components/StaffPayroll';
 import AddDishModal from '../components/ui/AddDishModal';
+import PlasticCardBox from '../components/ui/PlasticCardBox';
 import LanguageSwitcher from '../components/ui/LanguageSwitcher';
 import { BrandIcon } from '../components/ui/Logo';
 import SmartImage from '../components/ui/SmartImage';
 import { Link } from '../router';
 import { useLanguage } from '../context/LanguageContext';
 import { INITIAL_ROOMS, ROOMS_UI } from '../data/roomsData';
-import { formatPrice } from '../data/menuData';
+import { categories, formatPrice, menuItems } from '../data/menuData';
+import { DISH_TRANSLATIONS } from '../data/contentTranslations';
+import { unsplash } from '../data/images';
 import { pingSupabase, supabaseDelete, supabaseInsert, supabaseSelect } from '../lib/supabase';
+import {
+  clearAdminSession,
+  isAdminUnlocked,
+  unlockAdminSession,
+  verifyAdminCredentials,
+} from '../utils/adminAuth';
 
-const ADMIN_SESSION_KEY = 'nazirabegim_admin_ok';
-const ADMIN_CREDS_KEY = 'nazirabegim_admin_creds';
+const ROOM_PHOTOS = [
+  unsplash('photo-1517248135467-4c7edcad34c4', 1000),
+  unsplash('photo-1414235077428-338989a2e8c0', 1000),
+  unsplash('photo-1555396273-367ea4eb4db5', 1000),
+  unsplash('photo-1559339352-11d035aa65de', 1000),
+  unsplash('photo-1544148103-0773bf10d330', 1000),
+];
+
 const CUSTOM_DISHES_KEY = 'nazirabegim_custom_dishes';
+const HIDDEN_DISHES_KEY = 'nazirabegim_hidden_dishes';
 const ROOMS_KEY = 'nazirabegim_rooms';
-
-function getSavedAdminPassword() {
-  try {
-    const raw = localStorage.getItem(ADMIN_CREDS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.password) return parsed.password;
-    }
-  } catch {
-    // ignore
-  }
-  return '1234';
-}
 
 const ADMIN_UI = {
   uz: {
     gateTitle: 'Admin Panelga Kirish',
-    gateSub: 'Boshqaruv paneliga kirish uchun PIN-kodni kiriting (standart: 1234).',
-    pinPh: 'PIN-kod (1234)',
+    gateSub: 'Admin login va parolini kiriting.',
+    loginPh: 'Login (admin)',
+    pinPh: 'Parol (admin123)',
     enterBtn: 'Kirish',
-    wrongPin: 'PIN-kod notoʻgʻri. Standart kod: 1234',
+    wrongPin: 'Login yoki parol notoʻgʻri.',
     backSite: 'Saytga qaytish',
     panelTitle: 'Admin Panel',
     logout: 'Chiqish',
@@ -72,16 +76,22 @@ const ADMIN_UI = {
     customDishesTitle: 'Qoʻshilgan taomlar',
     noCustomDishes: 'Hozircha yangi taom qoʻshilmagan. Yuqoridagi tugma orqali qoʻshing — asosiy saytda darhol koʻrinadi.',
     roomsTitle: 'VIP Xonalarni boshqarish',
-    roomsSub: 'Xonani bir bosishda "Boʻsh" yoki "Band" holatiga oʻtkazing — asosiy saytda darhol yangilanadi.',
+    roomsSub: 'Xonani qoʻshing, oʻchiring yoki bir bosishda "Boʻsh" / "Band" holatiga oʻtkazing.',
+    addRoomBtn: 'Yangi xona qoʻshish',
+    roomNamePh: 'Xona nomi (masalan, Andijon VIP)',
+    roomCapPh: 'Sigʻimi (masalan, 8–12)',
+    roomPricePh: 'Narxi (so\'m / soat)',
+    saveRoomBtn: 'Qoʻshish',
     makeFree: 'Boʻshatish',
     makeBooked: 'Band qilish',
   },
   ru: {
     gateTitle: 'Вход в Админ-панель',
-    gateSub: 'Введите PIN-код для доступа к управлению (по умолчанию: 1234).',
-    pinPh: 'PIN-код (1234)',
+    gateSub: 'Введите логин и пароль администратора.',
+    loginPh: 'Логин (admin)',
+    pinPh: 'Пароль (admin123)',
     enterBtn: 'Войти',
-    wrongPin: 'Неверный PIN-код. Код по умолчанию: 1234',
+    wrongPin: 'Неверный логин или пароль.',
     backSite: 'На сайт',
     panelTitle: 'Админ-панель',
     logout: 'Выйти',
@@ -100,16 +110,22 @@ const ADMIN_UI = {
     customDishesTitle: 'Добавленные блюда',
     noCustomDishes: 'Пока нет добавленных блюд. Добавьте блюдо — оно сразу появится на основном сайте.',
     roomsTitle: 'Управление VIP-комнатами',
-    roomsSub: 'Переключайте статус комнат «Свободна / Занята» в один клик.',
+    roomsSub: 'Добавляйте, удаляйте комнаты или переключайте статус «Свободна / Занята».',
+    addRoomBtn: 'Добавить комнату',
+    roomNamePh: 'Название (например, Андижан VIP)',
+    roomCapPh: 'Вместимость (например, 8–12)',
+    roomPricePh: 'Цена (so\'m / час)',
+    saveRoomBtn: 'Добавить',
     makeFree: 'Освободить',
     makeBooked: 'Забронировать',
   },
   en: {
     gateTitle: 'Admin Panel Login',
-    gateSub: 'Enter the admin PIN to access restaurant management (default: 1234).',
-    pinPh: 'PIN code (1234)',
+    gateSub: 'Enter admin login and password.',
+    loginPh: 'Login (admin)',
+    pinPh: 'Password (admin123)',
     enterBtn: 'Sign In',
-    wrongPin: 'Incorrect PIN. Default PIN is 1234.',
+    wrongPin: 'Incorrect login or password.',
     backSite: 'Back to Site',
     panelTitle: 'Admin Panel',
     logout: 'Log Out',
@@ -128,7 +144,12 @@ const ADMIN_UI = {
     customDishesTitle: 'Custom Added Dishes',
     noCustomDishes: 'No custom dishes added yet. Add a dish and it appears live on the public menu.',
     roomsTitle: 'Manage VIP Rooms',
-    roomsSub: 'Toggle any room between Available and Booked with one click.',
+    roomsSub: 'Add, delete, or toggle any room between Available and Booked.',
+    addRoomBtn: 'Add Room',
+    roomNamePh: 'Room name (e.g. Andijan VIP)',
+    roomCapPh: 'Capacity (e.g. 8–12)',
+    roomPricePh: 'Price (so\'m / hour)',
+    saveRoomBtn: 'Add',
     makeFree: 'Set Available',
     makeBooked: 'Set Booked',
   },
@@ -148,13 +169,20 @@ export default function AdminPage() {
   const ui = ADMIN_UI[lang] ?? ADMIN_UI.en;
   const roomsUi = ROOMS_UI[lang] ?? ROOMS_UI.en;
 
-  const [unlocked, setUnlocked] = useState(() => sessionStorage.getItem(ADMIN_SESSION_KEY) === '1');
+  const [unlocked, setUnlocked] = useState(isAdminUnlocked);
+  const [loginInput, setLoginInput] = useState('');
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
   const [activeTab, setActiveTab] = useState('kassa'); // 'kassa' | 'staff' | 'menu' | 'rooms'
 
   const [customDishes, setCustomDishes] = useState(() => readStorage(CUSTOM_DISHES_KEY, []));
+  const [hiddenDishIds, setHiddenDishIds] = useState(() => readStorage(HIDDEN_DISHES_KEY, []));
+  const [menuCatFilter, setMenuCatFilter] = useState('all');
   const [rooms, setRooms] = useState(() => readStorage(ROOMS_KEY, INITIAL_ROOMS));
+  const [showAddRoom, setShowAddRoom] = useState(false);
+  const [roomName, setRoomName] = useState('');
+  const [roomCap, setRoomCap] = useState('6–10');
+  const [roomPrice, setRoomPrice] = useState('');
   const [reservations, setReservations] = useState([]);
   const [addDishOpen, setAddDishOpen] = useState(false);
   const [dbConnected, setDbConnected] = useState(null);
@@ -181,6 +209,14 @@ export default function AdminPage() {
 
   useEffect(() => {
     try {
+      localStorage.setItem(HIDDEN_DISHES_KEY, JSON.stringify(hiddenDishIds));
+    } catch {
+      // ignore
+    }
+  }, [hiddenDishIds]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(ROOMS_KEY, JSON.stringify(rooms));
     } catch {
       // ignore
@@ -189,8 +225,8 @@ export default function AdminPage() {
 
   const handlePinSubmit = (e) => {
     e.preventDefault();
-    if (pin.trim() === getSavedAdminPassword()) {
-      sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+    if (verifyAdminCredentials(loginInput, pin)) {
+      unlockAdminSession();
       setUnlocked(true);
       setPinError('');
     } else {
@@ -199,8 +235,9 @@ export default function AdminPage() {
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    clearAdminSession();
     setUnlocked(false);
+    setLoginInput('');
     setPin('');
   };
 
@@ -209,13 +246,47 @@ export default function AdminPage() {
       prev.map((r) =>
         r.id === id
           ? {
-              ...r,
-              status: r.status === 'available' ? 'booked' : 'available',
-              bookedUntil: r.status === 'available' ? '22:00' : null,
-            }
+            ...r,
+            status: r.status === 'available' ? 'booked' : 'available',
+            bookedUntil: r.status === 'available' ? '22:00' : null,
+          }
           : r,
       ),
     );
+  };
+
+  const handleAddRoom = (e) => {
+    e.preventDefault();
+    const priceNum = Number(String(roomPrice).replace(/\D/g, ''));
+    if (!roomName.trim() || !priceNum) return;
+    const cleanName = roomName.trim();
+    const newRoom = {
+      id: `room-${Date.now()}`,
+      status: 'available',
+      bookedUntil: null,
+      capacity: roomCap.trim() || '6–10',
+      pricePerHour: priceNum,
+      image: ROOM_PHOTOS[rooms.length % ROOM_PHOTOS.length],
+      names: { uz: cleanName, ru: cleanName, en: cleanName },
+      descriptions: {
+        uz: `${cleanName} — Nazirabegim restoranining qulay va shinam VIP xonasi.`,
+        ru: `${cleanName} — уютная VIP-комната ресторана Nazirabegim.`,
+        en: `${cleanName} — cozy private VIP room at Nazirabegim.`,
+      },
+      amenities: {
+        uz: ['Konditsioner', 'Wi-Fi', 'Shaxsiy ofitsiant'],
+        ru: ['Кондиционер', 'Wi-Fi', 'Личный официант'],
+        en: ['Air Conditioning', 'Wi-Fi', 'Private Waiter'],
+      },
+    };
+    setRooms((prev) => [newRoom, ...prev]);
+    setRoomName('');
+    setRoomPrice('');
+    setShowAddRoom(false);
+  };
+
+  const deleteRoom = (id) => {
+    setRooms((prev) => prev.filter((r) => r.id !== id));
   };
 
   if (!unlocked) {
@@ -235,18 +306,27 @@ export default function AdminPage() {
           <h1 className="mt-3 font-serif text-3xl font-bold text-white">{ui.gateTitle}</h1>
           <p className="mt-2 text-sm text-brand-cream/75">{ui.gateSub}</p>
 
-          <form onSubmit={handlePinSubmit} className="mt-6 space-y-4">
+          <form onSubmit={handlePinSubmit} className="mt-6 space-y-3.5">
+            <input
+              type="text"
+              value={loginInput}
+              onChange={(e) => {
+                setLoginInput(e.target.value);
+                setPinError('');
+              }}
+              placeholder={ui.loginPh}
+              autoFocus
+              className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
+            />
             <input
               type="password"
-              inputMode="numeric"
               value={pin}
               onChange={(e) => {
                 setPin(e.target.value);
                 setPinError('');
               }}
               placeholder={ui.pinPh}
-              autoFocus
-              className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-center font-mono text-lg tracking-[0.4em] text-white placeholder:tracking-normal placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
+              className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
             />
             {pinError && <p className="text-xs font-medium text-red-300">{pinError}</p>}
             <button type="submit" className="btn-gold w-full py-3.5 text-sm">
@@ -294,11 +374,10 @@ export default function AdminPage() {
           <div className="flex items-center gap-2.5">
             {dbConnected !== null && (
               <span
-                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold md:inline-flex ${
-                  dbConnected
+                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold md:inline-flex ${dbConnected
                     ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
                     : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
-                }`}
+                  }`}
               >
                 <span
                   className={`h-2 w-2 rounded-full ${dbConnected ? 'animate-pulse bg-emerald-400' : 'bg-amber-400'}`}
@@ -337,11 +416,10 @@ export default function AdminPage() {
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${
-                  active
+                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${active
                     ? 'bg-brand-gold text-white shadow-lg shadow-brand-gold/30'
                     : 'border border-white/15 bg-white/5 text-brand-cream/80 hover:bg-white/15 hover:text-white'
-                }`}
+                  }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {label}
@@ -350,7 +428,7 @@ export default function AdminPage() {
           })}
         </div>
 
-        {/* Tab 0: Admin Kassa POS (moved completely out of visitor site) */}
+        {/* Tab 0: Admin Kassa POS (Boss card editable directly inside Kassa) */}
         {activeTab === 'pos' && (
           <div className="animate-fade-in overflow-hidden rounded-[2rem] shadow-2xl">
             <KassaSection />
@@ -423,59 +501,148 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Tab 3: Menu Manager (Add / Delete custom dishes) */}
-        {activeTab === 'menu' && (
+        {/* Tab 3: Full Menu Manager (View all dishes, filter by category, add/delete) */}
+        {activeTab === 'menu' && (() => {
+          const visibleBase = menuItems.filter((d) => !hiddenDishIds.includes(d.id));
+          const allAdminDishes = [...customDishes, ...visibleBase];
+          const filteredAdminDishes =
+            menuCatFilter === 'all'
+              ? allAdminDishes
+              : allAdminDishes.filter((d) => d.category === menuCatFilter);
+
+          return (
+            <div className="animate-fade-in rounded-[2rem] border border-white/25 bg-[#0f3d21]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+                <div>
+                  <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">{t.menu.title}</h2>
+                  <p className="mt-1 text-xs text-brand-cream/70">
+                    {filteredAdminDishes.length} / {allAdminDishes.length} ta
+                  </p>
+                </div>
+                <button type="button" onClick={() => setAddDishOpen(true)} className="btn-gold px-5 py-2.5 text-sm">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {ui.addDishBtn}
+                </button>
+              </div>
+
+              {/* Category filter pills */}
+              <div className="mb-6 flex flex-wrap gap-2">
+                {categories.map((cat) => {
+                  const active = menuCatFilter === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setMenuCatFilter(cat.id)}
+                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${active
+                          ? 'bg-brand-gold text-white shadow'
+                          : 'border border-white/15 bg-white/5 text-brand-cream/80 hover:bg-white/15 hover:text-white'
+                        }`}
+                    >
+                      {t.menu.categories[cat.id] ?? cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredAdminDishes.map((dish) => {
+                  const displayName = DISH_TRANSLATIONS[lang]?.[dish.id]?.name ?? dish.name;
+                  return (
+                    <li
+                      key={dish.id}
+                      className="flex items-center gap-3.5 rounded-2xl border border-white/20 bg-black/25 p-3.5 transition-colors hover:border-brand-gold/50"
+                    >
+                      <SmartImage
+                        src={dish.image}
+                        alt={displayName}
+                        className="h-16 w-16 shrink-0 rounded-xl object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate font-serif text-base font-bold text-white">{displayName}</h3>
+                        <p className="text-xs text-brand-cream/70">
+                          {t.menu.categories[dish.category] ?? dish.category}
+                        </p>
+                        <p className="mt-0.5 text-sm font-semibold text-brand-gold-light">
+                          {formatPrice(dish.price)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (dish.isCustom) {
+                            setCustomDishes((prev) => prev.filter((d) => d.id !== dish.id));
+                          } else {
+                            setHiddenDishIds((prev) => [...prev, dish.id]);
+                          }
+                        }}
+                        aria-label={`Delete ${displayName}`}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-red-300 hover:bg-red-500/20"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })()}
+
+        {/* Tab 4: Rooms Availability Manager (Add / Delete / Toggle Boʻsh-Band) */}
+        {activeTab === 'rooms' && (
           <div className="animate-fade-in rounded-[2rem] border border-white/25 bg-[#0f3d21]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
               <div>
-                <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">{ui.customDishesTitle}</h2>
-                <p className="mt-1 text-xs text-brand-cream/70">{customDishes.length} ta</p>
+                <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">{ui.roomsTitle}</h2>
+                <p className="mt-1 text-xs text-brand-cream/75 sm:text-sm">{ui.roomsSub}</p>
               </div>
-              <button type="button" onClick={() => setAddDishOpen(true)} className="btn-gold px-5 py-2.5 text-sm">
+              <button
+                type="button"
+                onClick={() => setShowAddRoom((v) => !v)}
+                className="btn-gold px-5 py-2.5 text-sm"
+              >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                {ui.addDishBtn}
+                {ui.addRoomBtn}
               </button>
             </div>
 
-            {customDishes.length === 0 ? (
-              <p className="rounded-2xl border border-white/15 bg-black/20 p-6 text-center text-sm text-brand-cream/75">
-                {ui.noCustomDishes}
-              </p>
-            ) : (
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {customDishes.map((dish) => (
-                  <li
-                    key={dish.id}
-                    className="flex items-center gap-3.5 rounded-2xl border border-white/20 bg-black/25 p-3.5"
-                  >
-                    <SmartImage src={dish.image} alt={dish.name} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate font-serif text-base font-bold text-white">{dish.name}</h3>
-                      <p className="text-xs text-brand-cream/70">{t.menu.categories[dish.category] ?? dish.category}</p>
-                      <p className="mt-0.5 text-sm font-semibold text-brand-gold-light">{formatPrice(dish.price)}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setCustomDishes((prev) => prev.filter((d) => d.id !== dish.id))}
-                      aria-label={`Delete ${dish.name}`}
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-red-300 hover:bg-red-500/20"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            {showAddRoom && (
+              <form
+                onSubmit={handleAddRoom}
+                className="mb-6 grid animate-fade-in gap-3 rounded-2xl border border-white/25 bg-black/25 p-4 backdrop-blur-md sm:grid-cols-4"
+              >
+                <input
+                  type="text"
+                  value={roomName}
+                  onChange={(e) => setRoomName(e.target.value)}
+                  placeholder={ui.roomNamePh}
+                  required
+                  className="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={roomCap}
+                  onChange={(e) => setRoomCap(e.target.value)}
+                  placeholder={ui.roomCapPh}
+                  className="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none"
+                />
+                <input
+                  type="number"
+                  min="50000"
+                  step="50000"
+                  value={roomPrice}
+                  onChange={(e) => setRoomPrice(e.target.value)}
+                  placeholder={ui.roomPricePh}
+                  required
+                  className="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none"
+                />
+                <button type="submit" className="btn-gold py-2.5 text-sm">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {ui.saveRoomBtn}
+                </button>
+              </form>
             )}
-          </div>
-        )}
-
-        {/* Tab 4: Rooms Availability Manager */}
-        {activeTab === 'rooms' && (
-          <div className="animate-fade-in rounded-[2rem] border border-white/25 bg-[#0f3d21]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-            <div className="mb-6 border-b border-white/15 pb-5">
-              <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">{ui.roomsTitle}</h2>
-              <p className="mt-1 text-xs text-brand-cream/75 sm:text-sm">{ui.roomsSub}</p>
-            </div>
 
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {rooms.map((room) => {
@@ -487,32 +654,40 @@ export default function AdminPage() {
                     className="flex flex-col justify-between gap-4 rounded-2xl border border-white/20 bg-black/25 p-5"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-serif text-lg font-bold text-white">{name}</h3>
+                      <div className="min-w-0">
+                        <h3 className="truncate font-serif text-lg font-bold text-white">{name}</h3>
                         <p className="text-xs font-semibold text-brand-gold-light">
-                          {formatPrice(room.pricePerHour)} {roomsUi.perHour}
+                          {formatPrice(room.pricePerHour)} {roomsUi.perHour} · {room.capacity} {roomsUi.guests}
                         </p>
                       </div>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                          isFree
-                            ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
-                            : 'bg-red-500/20 text-red-200 border border-red-400/40'
-                        }`}
-                      >
-                        {isFree ? <CheckCircle2 className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                        {isFree ? roomsUi.available : roomsUi.booked}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${isFree
+                              ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                              : 'border border-red-400/40 bg-red-500/20 text-red-200'
+                            }`}
+                        >
+                          {isFree ? <CheckCircle2 className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                          {isFree ? roomsUi.available : roomsUi.booked}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => deleteRoom(room.id)}
+                          aria-label={`Delete ${name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-300/80 transition-colors hover:bg-red-500/20 hover:text-red-200"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => toggleRoomStatus(room.id)}
-                      className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold transition-all ${
-                        isFree
+                      className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold transition-all ${isFree
                           ? 'border border-red-400/40 bg-red-500/15 text-red-200 hover:bg-red-500/30'
                           : 'btn-gold py-2.5 text-xs'
-                      }`}
+                        }`}
                     >
                       {isFree ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
                       {isFree ? ui.makeBooked : ui.makeFree}

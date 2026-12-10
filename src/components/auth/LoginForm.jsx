@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { AlertCircle, Info, Loader2 } from 'lucide-react';
 import AuthInput from './AuthInput';
 import Checkbox from './Checkbox';
-import { Link } from '../../router';
+import { Link, navigate } from '../../router';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { CONTACT_INFO } from '../../data/siteData';
 import { formatUzPhone, looksLikePhone, validateLogin } from '../../utils/validation';
+import { isAdminIdentifier, unlockAdminSession, verifyAdminCredentials } from '../../utils/adminAuth';
 
 export default function LoginForm({ onSuccess }) {
   const { login } = useAuth();
@@ -44,6 +45,22 @@ export default function LoginForm({ onSuccess }) {
 
     setLoading(true);
     try {
+      // Check if signing in with Admin credentials (default: admin / admin123)
+      if (isAdminIdentifier(values.identifier)) {
+        if (verifyAdminCredentials(values.identifier, values.password)) {
+          unlockAdminSession();
+          navigate('/admin');
+          return;
+        }
+        throw new Error(
+          lang === 'ru'
+            ? 'Неверный пароль администратора.'
+            : lang === 'en'
+              ? 'Incorrect admin password.'
+              : 'Admin paroli notoʻgʻri.',
+        );
+      }
+
       const user = await login(values);
       onSuccess(user);
     } catch (err) {

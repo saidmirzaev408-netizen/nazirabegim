@@ -7,6 +7,7 @@ import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import AdminPage from './pages/AdminPage';
 import CartDrawer from './components/CartDrawer';
+import OfflineGate from './components/ui/OfflineGate';
 
 function AppRoutes() {
   const path = usePath();
@@ -39,11 +40,13 @@ function AppRoutes() {
 export default function App() {
   return (
     <LanguageProvider>
-      <AuthProvider>
-        <CartProvider>
-          <AppRoutes />
-        </CartProvider>
-      </AuthProvider>
+      <OfflineGate>
+        <AuthProvider>
+          <CartProvider>
+            <AppRoutes />
+          </CartProvider>
+        </AuthProvider>
+      </OfflineGate>
     </LanguageProvider>
   );
 }

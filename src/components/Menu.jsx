@@ -8,6 +8,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { supabaseSelect } from '../lib/supabase';
 
 const CUSTOM_DISHES_KEY = 'nazirabegim_custom_dishes';
+const HIDDEN_DISHES_KEY = 'nazirabegim_hidden_dishes';
 
 function readCustomDishes() {
   try {
@@ -18,10 +19,20 @@ function readCustomDishes() {
   }
 }
 
+function readHiddenIds() {
+  try {
+    const raw = localStorage.getItem(HIDDEN_DISHES_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Menu() {
   const { t } = useLanguage();
   const [activeCategory, setActiveCategory] = useState('all');
   const [customDishes, setCustomDishes] = useState(readCustomDishes);
+  const [hiddenIds] = useState(readHiddenIds);
   const tabRefs = useRef([]);
 
   // Load any custom dishes from Supabase so guests see live Admin additions
@@ -44,7 +55,10 @@ export default function Menu() {
     });
   }, []);
 
-  const allDishes = useMemo(() => [...customDishes, ...menuItems], [customDishes]);
+  const allDishes = useMemo(
+    () => [...customDishes, ...menuItems.filter((d) => !hiddenIds.includes(d.id))],
+    [customDishes, hiddenIds],
+  );
 
   // Filter logic: recompute only when the selected category changes
   const filteredItems = useMemo(
@@ -103,11 +117,10 @@ export default function Menu() {
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveCategory(cat.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${
-                    selected
+                  className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${selected
                       ? 'bg-brand-green text-brand-cream shadow-md'
                       : 'text-brand-brown/70 hover:bg-brand-cream hover:text-brand-green'
-                  }`}
+                    }`}
                 >
                   {t.menu.categories[cat.id] ?? cat.label}
                 </button>

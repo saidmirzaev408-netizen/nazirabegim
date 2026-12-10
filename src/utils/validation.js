@@ -1,5 +1,6 @@
 /* Validation helpers shared by the Login and Register forms (multi-language) */
 import { VALIDATION_TEXT } from '../data/contentTranslations';
+import { isAdminIdentifier } from './adminAuth';
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -44,7 +45,7 @@ export function validateLogin({ identifier, password }, lang = 'uz') {
   const id = identifier.trim();
 
   if (!id) errors.identifier = v.idReq;
-  else if (looksLikePhone(id) ? !isValidUzPhone(id) : !EMAIL_REGEX.test(id))
+  else if (!isAdminIdentifier(id) && (looksLikePhone(id) ? !isValidUzPhone(id) : !EMAIL_REGEX.test(id)))
     errors.identifier = v.idInvalid;
 
   if (!password) errors.password = v.passReq;

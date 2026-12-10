@@ -77,10 +77,10 @@ const KEYWORD_PHOTOS = [
   { keys: ['chak', 'чак'], file: 'Chak-chak sweet.jpg' },
   { keys: ['halva', 'holva', 'халва'], file: 'Halva.jpg' },
   { keys: ['medovik', 'tort', 'торт', 'cake', 'pishiriq'], file: 'Medovik.jpg' },
-  { keys: ['choy', 'чай', 'tea'], file: "Teapot with glass 'piala'.jpg" },
-  { keys: ['ayron', 'ayran', 'айран'], file: 'Ayran.jpg' },
+  { keys: ['choy', 'чай', 'tea'], file: 'Cup of green tea and tea pot on table.jpg' },
+  { keys: ['ayron', 'ayran', 'айран'], file: 'Fresh ayran.jpg' },
   { keys: ['anor', 'гранат', 'pomegranate', 'sharbat', 'сок', 'juice'], file: 'Pomegranate Juice (2019).jpg' },
-  { keys: ['kompot', 'компот'], file: 'Kompot, Kazakhstan.jpg' },
+  { keys: ['kompot', 'компот'], file: 'Kompot.jpg' },
 ];
 
 const CATEGORY_FALLBACKS = {
@@ -89,7 +89,7 @@ const CATEGORY_FALLBACKS = {
   shashlik: ['Lamb Shashlik on Bread Roundal.jpg', 'Azerbaijani lyulya kebab.jpg', 'Chicken shashlik (Homemade).jpg', 'Rib Lamb Chops (8350596958).jpg', 'Grilled vegetables.jpg'],
   soups: ['Afghani Shorba with Kandahari Naan.JPG', 'Mastava.jpg', 'Chuchvara.jpg'],
   desserts: ['Chak-chak sweet.jpg', 'Halva.jpg', 'Medovik.jpg'],
-  drinks: ["Teapot with glass 'piala'.jpg", 'Ayran.jpg', 'Pomegranate Juice (2019).jpg', 'Kompot, Kazakhstan.jpg'],
+  drinks: ['Cup of green tea and tea pot on table.jpg', 'Fresh ayran.jpg', 'Pomegranate Juice (2019).jpg', 'Kompot.jpg'],
 };
 
 function pickAutoPhoto(name, category, altIndex = 0) {
