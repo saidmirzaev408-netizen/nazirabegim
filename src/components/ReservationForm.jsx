@@ -157,8 +157,7 @@ export default function ReservationForm({ selectedRoom = null, onClearRoom, onRo
     const bookedRoom = selectedRoom;
     const roomName = bookedRoom ? (bookedRoom.names[lang] ?? bookedRoom.names.en) : null;
 
-    // Save reservation to Supabase (non-blocking if table isn't created yet)
-    await supabaseInsert('reservations', {
+    const record = {
       name: values.name.trim(),
       phone: values.phone.trim(),
       date: values.date,
@@ -166,7 +165,27 @@ export default function ReservationForm({ selectedRoom = null, onClearRoom, onRo
       guests: Number(values.guests),
       room_name: roomName,
       notes: values.notes.trim() || null,
-    });
+    };
+
+    // 1. Save to Supabase
+    const { data: sbData } = await supabaseInsert('reservations', record);
+    const savedRow = Array.isArray(sbData) && sbData[0] ? sbData[0] : null;
+
+    // 2. Always save to localStorage too so Admin Panel immediately shows every booking
+    try {
+      const key = 'nazirabegim_reservations';
+      const existing = JSON.parse(localStorage.getItem(key) || '[]');
+      const localItem = {
+        id: savedRow?.id ?? `local-${Date.now()}`,
+        supabaseId: savedRow?.id ?? null,
+        ...record,
+        status: 'new',
+        created_at: savedRow?.created_at ?? new Date().toISOString(),
+      };
+      localStorage.setItem(key, JSON.stringify([localItem, ...existing]));
+    } catch {
+      // ignore storage errors
+    }
 
     setConfirmed({ ...values, roomName });
     if (bookedRoom && onRoomBooked) onRoomBooked(bookedRoom.id, values.time);

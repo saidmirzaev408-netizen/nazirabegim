@@ -30,7 +30,7 @@ import { INITIAL_ROOMS, ROOMS_UI } from '../data/roomsData';
 import { categories, formatPrice, menuItems } from '../data/menuData';
 import { DISH_TRANSLATIONS } from '../data/contentTranslations';
 import { unsplash } from '../data/images';
-import { pingSupabase, supabaseDelete, supabaseInsert, supabaseSelect } from '../lib/supabase';
+import { supabaseDelete, supabaseInsert, supabaseSelect } from '../lib/supabase';
 import {
   clearAdminSession,
   isAdminUnlocked,
@@ -49,6 +49,7 @@ const ROOM_PHOTOS = [
 const CUSTOM_DISHES_KEY = 'nazirabegim_custom_dishes';
 const HIDDEN_DISHES_KEY = 'nazirabegim_hidden_dishes';
 const ROOMS_KEY = 'nazirabegim_rooms';
+const RESERVATIONS_KEY = 'nazirabegim_reservations';
 
 const ADMIN_UI = {
   uz: {
@@ -183,21 +184,72 @@ export default function AdminPage() {
   const [roomName, setRoomName] = useState('');
   const [roomCap, setRoomCap] = useState('6–10');
   const [roomPrice, setRoomPrice] = useState('');
-  const [reservations, setReservations] = useState([]);
+  const [reservations, setReservations] = useState(() => readStorage(RESERVATIONS_KEY, []));
   const [addDishOpen, setAddDishOpen] = useState(false);
-  const [dbConnected, setDbConnected] = useState(null);
 
   const loadReservations = async () => {
+    const localList = readStorage(RESERVATIONS_KEY, []);
     const { data } = await supabaseSelect('reservations', 'select=*&order=created_at.desc');
-    if (Array.isArray(data)) setReservations(data);
+
+    if (Array.isArray(data) && data.length > 0) {
+      // Merge Supabase rows + any local-only rows without duplicating
+      const sbIds = new Set(data.map((r) => String(r.id)));
+      const localOnly = localList.filter((r) => !sbIds.has(String(r.supabaseId || r.id)));
+      const merged = [
+        ...data.map((r) => {
+          const match = localList.find((l) => String(l.supabaseId || l.id) === String(r.id));
+          return { ...r, status: match?.status || 'new' };
+        }),
+        ...localOnly,
+      ];
+      setReservations(merged);
+      try {
+        localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(merged));
+      } catch {
+        // ignore
+      }
+    } else {
+      setReservations(localList);
+    }
   };
 
   useEffect(() => {
-    pingSupabase().then((ok) => {
-      setDbConnected(ok);
-      if (ok) loadReservations();
-    });
+    loadReservations();
+    const onStorage = (e) => {
+      if (e.key === RESERVATIONS_KEY) setReservations(readStorage(RESERVATIONS_KEY, []));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
+
+  const toggleConfirmReservation = (id) => {
+    setReservations((prev) => {
+      const next = prev.map((r) =>
+        r.id === id ? { ...r, status: r.status === 'confirmed' ? 'new' : 'confirmed' } : r,
+      );
+      try {
+        localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const deleteReservation = async (res) => {
+    if (typeof res.id === 'number' || res.supabaseId) {
+      await supabaseDelete('reservations', `id=eq.${res.supabaseId || res.id}`);
+    }
+    setReservations((prev) => {
+      const next = prev.filter((r) => r.id !== res.id);
+      try {
+        localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     try {
@@ -372,19 +424,6 @@ export default function AdminPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {dbConnected !== null && (
-              <span
-                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold md:inline-flex ${dbConnected
-                    ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-                    : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
-                  }`}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${dbConnected ? 'animate-pulse bg-emerald-400' : 'bg-amber-400'}`}
-                />
-                {dbConnected ? 'Supabase: Ulangan' : 'Supabase: Offline'}
-              </span>
-            )}
             <LanguageSwitcher variant="transparent" />
             <Link
               to="/"
@@ -423,6 +462,15 @@ export default function AdminPage() {
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {label}
+                {id === 'reservations' && reservations.length > 0 && (
+                  <span
+                    className={`inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                      active ? 'bg-brand-green text-brand-cream' : 'bg-brand-gold text-white'
+                    }`}
+                  >
+                    {reservations.length}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -462,33 +510,97 @@ export default function AdminPage() {
               </p>
             ) : (
               <ul className="grid gap-4 md:grid-cols-2">
-                {reservations.map((res) => (
-                  <li
-                    key={res.id}
-                    className="flex items-start justify-between gap-3 rounded-2xl border border-white/20 bg-black/25 p-5"
-                  >
-                    <div className="space-y-1 text-sm">
-                      <h3 className="font-serif text-lg font-bold text-white">{res.name}</h3>
-                      <p className="font-mono text-xs text-brand-gold-light">{res.phone}</p>
-                      <p className="text-xs text-brand-cream/85">
-                        {res.date} · {res.time} · <strong>{res.guests}</strong> kishi
-                        {res.room_name ? ` · ${res.room_name}` : ''}
-                      </p>
-                      {res.notes && <p className="text-xs italic text-brand-cream/65">{res.notes}</p>}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await supabaseDelete('reservations', `id=eq.${res.id}`);
-                        setReservations((prev) => prev.filter((r) => r.id !== res.id));
-                      }}
-                      aria-label="Delete reservation"
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-red-300 hover:bg-red-500/20"
+                {reservations.map((res) => {
+                  const isConfirmed = res.status === 'confirmed';
+                  return (
+                    <li
+                      key={res.id}
+                      className="flex flex-col justify-between gap-4 rounded-2xl border border-white/20 bg-black/25 p-5 transition-colors hover:border-brand-gold/50"
                     >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1.5 text-sm">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-serif text-xl font-bold text-white">{res.name}</h3>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                isConfirmed
+                                  ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                                  : 'border border-amber-400/40 bg-amber-500/20 text-amber-200'
+                              }`}
+                            >
+                              {isConfirmed
+                                ? lang === 'ru'
+                                  ? 'Подтверждено'
+                                  : lang === 'en'
+                                    ? 'Confirmed'
+                                    : 'Tasdiqlangan'
+                                : lang === 'ru'
+                                  ? 'Новая бронь'
+                                  : lang === 'en'
+                                    ? 'New'
+                                    : 'Yangi bron'}
+                            </span>
+                          </div>
+                          <a
+                            href={`tel:${res.phone.replace(/\s/g, '')}`}
+                            className="inline-block font-mono text-sm font-semibold text-brand-gold-light hover:underline"
+                          >
+                            {res.phone}
+                          </a>
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                            <span className="rounded-lg bg-white/10 px-2.5 py-1 font-mono font-semibold text-white">
+                              📅 {res.date}
+                            </span>
+                            <span className="rounded-lg bg-white/10 px-2.5 py-1 font-mono font-semibold text-brand-gold-light">
+                              🕒 {res.time}
+                            </span>
+                            <span className="rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-emerald-200">
+                              👥 {res.guests} {roomsUi.guests}
+                            </span>
+                            {res.room_name && (
+                              <span className="rounded-lg border border-brand-gold/40 bg-brand-gold/20 px-2.5 py-1 font-semibold text-brand-gold-light">
+                                🚪 {res.room_name}
+                              </span>
+                            )}
+                          </div>
+                          {res.notes && <p className="pt-1 text-xs italic text-brand-cream/75">“{res.notes}”</p>}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => deleteReservation(res)}
+                          aria-label="Delete reservation"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-red-300 hover:bg-red-500/20"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleConfirmReservation(res.id)}
+                        className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold transition-all ${
+                          isConfirmed
+                            ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                            : 'btn-gold py-2.5 text-xs'
+                        }`}
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        {isConfirmed
+                          ? lang === 'ru'
+                            ? 'Подтверждено ✓'
+                            : lang === 'en'
+                              ? 'Confirmed ✓'
+                              : 'Tasdiqlangan ✓'
+                          : lang === 'ru'
+                            ? 'Подтвердить бронь'
+                            : lang === 'en'
+                              ? 'Confirm Booking'
+                              : 'Bronni tasdiqlash'}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
