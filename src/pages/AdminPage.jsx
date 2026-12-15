@@ -15,16 +15,20 @@ import {
   Unlock,
   Users,
   UtensilsCrossed,
+  X,
 } from 'lucide-react';
 import KassaSection from '../components/KassaSection';
 import SalesDashboard from '../components/SalesDashboard';
 import StaffPayroll from '../components/StaffPayroll';
+import TableBillPanel from '../components/admin/TableBillPanel';
 import AddDishModal from '../components/ui/AddDishModal';
 import PlasticCardBox from '../components/ui/PlasticCardBox';
+import ReceiptCard from '../components/ui/ReceiptCard';
 import LanguageSwitcher from '../components/ui/LanguageSwitcher';
 import { BrandIcon } from '../components/ui/Logo';
 import SmartImage from '../components/ui/SmartImage';
 import { Link } from '../router';
+import { useCart } from '../context/CartContext';
 import { useLanguage } from '../context/LanguageContext';
 import { INITIAL_ROOMS, ROOMS_UI } from '../data/roomsData';
 import { categories, formatPrice, menuItems } from '../data/menuData';
@@ -65,13 +69,13 @@ const ADMIN_UI = {
     tabs: {
       pos: 'Kassa (POS)',
       kassa: 'Kunlik Atchot',
-      reservations: 'Bronlar (Supabase)',
+      reservations: 'Bronlar',
       staff: 'Ishchilar va Maosh',
       menu: 'Menyu (Taom qoʻshish)',
       rooms: 'Xonalar holati',
     },
     resTitle: 'Kelgan stol va xona bronlari',
-    resEmpty: 'Hozircha Supabase bazasida bronlar yoʻq. Saytda bron qiling va "Yangilash" ni bosing.',
+    resEmpty: 'Hozircha bronlar yoʻq. Saytda bron qiling va "Yangilash" ni bosing.',
     refresh: 'Yangilash',
     addDishBtn: 'Yangi taom qoʻshish',
     customDishesTitle: 'Qoʻshilgan taomlar',
@@ -99,13 +103,13 @@ const ADMIN_UI = {
     tabs: {
       pos: 'Касса (POS)',
       kassa: 'Дневной отчёт',
-      reservations: 'Брони (Supabase)',
+      reservations: 'Брони',
       staff: 'Сотрудники и оплата',
       menu: 'Меню (Добавить блюдо)',
       rooms: 'Статус комнат',
     },
     resTitle: 'Поступившие бронирования',
-    resEmpty: 'В базе Supabase пока нет броней. Оформите бронь на сайте и нажмите «Обновить».',
+    resEmpty: 'Пока нет броней. Оформите бронь на сайте и нажмите «Обновить».',
     refresh: 'Обновить',
     addDishBtn: 'Добавить блюдо',
     customDishesTitle: 'Добавленные блюда',
@@ -133,13 +137,13 @@ const ADMIN_UI = {
     tabs: {
       pos: 'Kassa (POS)',
       kassa: 'Daily Report',
-      reservations: 'Reservations (Supabase)',
+      reservations: 'Reservations',
       staff: 'Staff & Wages',
       menu: 'Menu Manager',
       rooms: 'Rooms Status',
     },
     resTitle: 'Incoming Reservations',
-    resEmpty: 'No reservations in Supabase yet. Submit a booking on the site and click Refresh.',
+    resEmpty: 'No reservations yet. Submit a booking on the site and click Refresh.',
     refresh: 'Refresh',
     addDishBtn: 'Add New Dish',
     customDishesTitle: 'Custom Added Dishes',
@@ -167,6 +171,7 @@ function readStorage(key, fallback) {
 
 export default function AdminPage() {
   const { lang, t } = useLanguage();
+  const { recordOrder } = useCart();
   const ui = ADMIN_UI[lang] ?? ADMIN_UI.en;
   const roomsUi = ROOMS_UI[lang] ?? ROOMS_UI.en;
 
@@ -186,6 +191,8 @@ export default function AdminPage() {
   const [roomPrice, setRoomPrice] = useState('');
   const [reservations, setReservations] = useState(() => readStorage(RESERVATIONS_KEY, []));
   const [addDishOpen, setAddDishOpen] = useState(false);
+  const [activeReceipt, setActiveReceipt] = useState(null);
+  const [releaseRoomTarget, setReleaseRoomTarget] = useState(null);
 
   const loadReservations = async () => {
     const localList = readStorage(RESERVATIONS_KEY, []);
@@ -198,7 +205,17 @@ export default function AdminPage() {
       const merged = [
         ...data.map((r) => {
           const match = localList.find((l) => String(l.supabaseId || l.id) === String(r.id));
-          return { ...r, status: match?.status || 'new' };
+          return {
+            ...r,
+            status: match?.status || 'new',
+            billItems: match?.billItems || [],
+            roomHours: match?.roomHours || 0,
+            includeService: match?.includeService || false,
+            paid: match?.paid || false,
+            payMethod: match?.payMethod || 'cash',
+            orderNumber: match?.orderNumber || null,
+            paidAt: match?.paidAt || null,
+          };
         }),
         ...localOnly,
       ];
@@ -217,10 +234,68 @@ export default function AdminPage() {
     loadReservations();
     const onStorage = (e) => {
       if (e.key === RESERVATIONS_KEY) setReservations(readStorage(RESERVATIONS_KEY, []));
+      if (e.key === ROOMS_KEY) setRooms(readStorage(ROOMS_KEY, INITIAL_ROOMS));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
+
+  const updateReservationFields = (id, patch) => {
+    setReservations((prev) => {
+      const next = prev.map((r) => (r.id === id ? { ...r, ...patch } : r));
+      try {
+        localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const handleCheckoutTable = ({
+    reservation,
+    items,
+    subtotal,
+    serviceFee,
+    total,
+    method,
+    paymentLabel,
+    alreadyPaid,
+  }) => {
+    const nowTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const orderNumber =
+      reservation.orderNumber || `NZ-${String(Math.floor(1000 + Math.random() * 9000))}`;
+
+    if (!alreadyPaid) {
+      recordOrder({
+        orderNumber,
+        customerName: `${reservation.name}${reservation.room_name ? ` (${reservation.room_name})` : ''}`,
+        method,
+        total,
+        time: nowTime,
+      });
+      updateReservationFields(reservation.id, {
+        paid: true,
+        status: 'confirmed',
+        orderNumber,
+        payMethod: method,
+        paidAt: nowTime,
+      });
+    }
+
+    setActiveReceipt({
+      orderNumber,
+      time: reservation.paidAt || nowTime,
+      customerName: reservation.name,
+      tableOrAddress: reservation.room_name || `${reservation.date} · ${reservation.time}`,
+      paymentLabel,
+      items,
+      subtotal,
+      serviceFee,
+      deliveryFee: 0,
+      total,
+    });
+  };
 
   const toggleConfirmReservation = (id) => {
     setReservations((prev) => {
@@ -291,6 +366,28 @@ export default function AdminPage() {
     setUnlocked(false);
     setLoginInput('');
     setPin('');
+  };
+
+  const getRoomOccupancyInfo = (room) => {
+    const roomNames = Object.values(room.names || {})
+      .filter(Boolean)
+      .map((n) => n.toLowerCase());
+    const matchedRes = reservations.find(
+      (res) => res.room_name && roomNames.includes(res.room_name.toLowerCase()),
+    );
+    const billItems = matchedRes?.billItems || [];
+    const dishesCount = billItems.reduce((sum, item) => sum + item.qty, 0);
+    const dishesTotal = billItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const fallbackGuests = parseInt(String(room.capacity || '4'), 10) || 4;
+    const guestsCount = Number(matchedRes?.guests) || room.currentGuests || fallbackGuests;
+
+    return {
+      matchedRes,
+      guestsCount,
+      billItems,
+      dishesCount,
+      dishesTotal,
+    };
   };
 
   const toggleRoomStatus = (id) => {
@@ -367,6 +464,9 @@ export default function AdminPage() {
                 setPinError('');
               }}
               placeholder={ui.loginPh}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               autoFocus
               className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
             />
@@ -378,6 +478,9 @@ export default function AdminPage() {
                 setPinError('');
               }}
               placeholder={ui.pinPh}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
             />
             {pinError && <p className="text-xs font-medium text-red-300">{pinError}</p>}
@@ -399,6 +502,8 @@ export default function AdminPage() {
     );
   }
 
+  const bookedRooms = rooms.filter((r) => r.status === 'booked');
+
   const tabs = [
     { id: 'pos', label: ui.tabs.pos, icon: Receipt },
     { id: 'kassa', label: ui.tabs.kassa, icon: BarChart3 },
@@ -412,18 +517,18 @@ export default function AdminPage() {
     <div className="min-h-screen bg-[#0a1d12] text-brand-cream">
       {/* Top Admin Header */}
       <header className="sticky top-0 z-40 border-b border-white/15 bg-[#0f3d21]/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <BrandIcon className="h-10 w-10" />
-            <div>
-              <h1 className="font-serif text-xl font-bold leading-none text-white">Nazirabegim</h1>
-              <span className="mt-1 inline-block text-[10px] font-semibold uppercase tracking-[0.25em] text-brand-gold-light">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:h-20 sm:gap-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <BrandIcon className="h-8 w-8 shrink-0 sm:h-10 sm:w-10" />
+            <div className="min-w-0">
+              <h1 className="truncate font-serif text-lg font-bold leading-none text-white sm:text-xl">Nazirabegim</h1>
+              <span className="mt-0.5 inline-block text-[9px] font-semibold uppercase tracking-[0.2em] text-brand-gold-light sm:mt-1 sm:text-[10px] sm:tracking-[0.25em]">
                 {ui.panelTitle}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <LanguageSwitcher variant="transparent" />
             <Link
               to="/"
@@ -445,9 +550,9 @@ export default function AdminPage() {
       </header>
 
       {/* Main Admin Workspace */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Section tabs */}
-        <div className="mb-8 flex flex-wrap gap-2">
+      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+        {/* Section tabs — horizontally swipeable on phones */}
+        <div className="no-scrollbar -mx-3 mb-6 flex flex-nowrap gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
             return (
@@ -455,20 +560,27 @@ export default function AdminPage() {
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${active
-                    ? 'bg-brand-gold text-white shadow-lg shadow-brand-gold/30'
-                    : 'border border-white/15 bg-white/5 text-brand-cream/80 hover:bg-white/15 hover:text-white'
+                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-all sm:px-5 sm:py-2.5 sm:text-sm ${active
+                  ? 'bg-brand-gold text-white shadow-lg shadow-brand-gold/30'
+                  : 'border border-white/15 bg-white/5 text-brand-cream/80 hover:bg-white/15 hover:text-white'
                   }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {label}
                 {id === 'reservations' && reservations.length > 0 && (
                   <span
-                    className={`inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
-                      active ? 'bg-brand-green text-brand-cream' : 'bg-brand-gold text-white'
-                    }`}
+                    className={`inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${active ? 'bg-brand-green text-brand-cream' : 'bg-brand-gold text-white'
+                      }`}
                   >
                     {reservations.length}
+                  </span>
+                )}
+                {id === 'rooms' && bookedRooms.length > 0 && (
+                  <span
+                    className={`inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${active ? 'bg-red-600 text-white' : 'bg-red-500/85 text-white'
+                      }`}
+                  >
+                    {bookedRooms.length}
                   </span>
                 )}
               </button>
@@ -522,11 +634,10 @@ export default function AdminPage() {
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-serif text-xl font-bold text-white">{res.name}</h3>
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                isConfirmed
-                                  ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
-                                  : 'border border-amber-400/40 bg-amber-500/20 text-amber-200'
-                              }`}
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${isConfirmed
+                                ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                                : 'border border-amber-400/40 bg-amber-500/20 text-amber-200'
+                                }`}
                             >
                               {isConfirmed
                                 ? lang === 'ru'
@@ -576,14 +687,25 @@ export default function AdminPage() {
                         </button>
                       </div>
 
+                      {/* Per-table dish counter & bill calculator */}
+                      <TableBillPanel
+                        reservation={res}
+                        allDishes={[
+                          ...customDishes,
+                          ...menuItems.filter((d) => !hiddenDishIds.includes(d.id)),
+                        ]}
+                        rooms={rooms}
+                        onUpdateReservation={updateReservationFields}
+                        onCheckoutTable={handleCheckoutTable}
+                      />
+
                       <button
                         type="button"
                         onClick={() => toggleConfirmReservation(res.id)}
-                        className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold transition-all ${
-                          isConfirmed
-                            ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-                            : 'btn-gold py-2.5 text-xs'
-                        }`}
+                        className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold transition-all ${isConfirmed
+                          ? 'border border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                          : 'btn-gold py-2.5 text-xs'
+                          }`}
                       >
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         {isConfirmed
@@ -647,8 +769,8 @@ export default function AdminPage() {
                       type="button"
                       onClick={() => setMenuCatFilter(cat.id)}
                       className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${active
-                          ? 'bg-brand-gold text-white shadow'
-                          : 'border border-white/15 bg-white/5 text-brand-cream/80 hover:bg-white/15 hover:text-white'
+                        ? 'bg-brand-gold text-white shadow'
+                        : 'border border-white/15 bg-white/5 text-brand-cream/80 hover:bg-white/15 hover:text-white'
                         }`}
                     >
                       {t.menu.categories[cat.id] ?? cat.label}
@@ -760,45 +882,82 @@ export default function AdminPage() {
               {rooms.map((room) => {
                 const isFree = room.status === 'available';
                 const name = room.names[lang] ?? room.names.en;
+                const occ = !isFree ? getRoomOccupancyInfo(room) : null;
                 return (
                   <li
                     key={room.id}
                     className="flex flex-col justify-between gap-4 rounded-2xl border border-white/20 bg-black/25 p-5"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="truncate font-serif text-lg font-bold text-white">{name}</h3>
-                        <p className="text-xs font-semibold text-brand-gold-light">
-                          {formatPrice(room.pricePerHour)} {roomsUi.perHour} · {room.capacity} {roomsUi.guests}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${isFree
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="truncate font-serif text-lg font-bold text-white">{name}</h3>
+                          <p className="text-xs font-semibold text-brand-gold-light">
+                            {formatPrice(room.pricePerHour)} {roomsUi.perHour} · {room.capacity} {roomsUi.guests}
+                          </p>
+                          {!isFree && room.bookedUntil && (
+                            <p className="mt-1 inline-flex items-center gap-1 rounded bg-red-500/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-red-200">
+                              🕒 {roomsUi.busyUntil} {room.bookedUntil}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${isFree
                               ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
                               : 'border border-red-400/40 bg-red-500/20 text-red-200'
-                            }`}
-                        >
-                          {isFree ? <CheckCircle2 className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                          {isFree ? roomsUi.available : roomsUi.booked}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => deleteRoom(room.id)}
-                          aria-label={`Delete ${name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-300/80 transition-colors hover:bg-red-500/20 hover:text-red-200"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                              }`}
+                          >
+                            {isFree ? <CheckCircle2 className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                            {isFree ? roomsUi.available : roomsUi.booked}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => deleteRoom(room.id)}
+                            aria-label={`Delete ${name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-300/80 transition-colors hover:bg-red-500/20 hover:text-red-200"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
+
+                      {/* Live occupancy summary: guests & ordered dishes */}
+                      {!isFree && occ && (
+                        <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs">
+                          <div className="flex items-center gap-2 rounded-lg bg-black/25 px-2.5 py-2">
+                            <Users className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-brand-cream/60">
+                                {lang === 'ru' ? 'Гостей' : lang === 'en' ? 'Guests' : 'Mehmonlar'}
+                              </p>
+                              <p className="font-mono font-bold text-white">
+                                {occ.guestsCount} {roomsUi.guests}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 rounded-lg bg-black/25 px-2.5 py-2">
+                            <UtensilsCrossed className="h-4 w-4 shrink-0 text-brand-gold-light" aria-hidden="true" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-brand-cream/60">
+                                {lang === 'ru' ? 'Заказано' : lang === 'en' ? 'Ordered' : 'Buyurtma'}
+                              </p>
+                              <p className="font-mono font-bold text-brand-gold-light">
+                                {occ.dishesCount}{' '}
+                                {lang === 'ru' ? 'блюд' : lang === 'en' ? 'dishes' : 'ta taom'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => toggleRoomStatus(room.id)}
+                      onClick={() => (isFree ? toggleRoomStatus(room.id) : setReleaseRoomTarget(room))}
                       className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold transition-all ${isFree
-                          ? 'border border-red-400/40 bg-red-500/15 text-red-200 hover:bg-red-500/30'
-                          : 'btn-gold py-2.5 text-xs'
+                        ? 'border border-red-400/40 bg-red-500/15 text-red-200 hover:bg-red-500/30'
+                        : 'btn-gold py-2.5 text-xs'
                         }`}
                     >
                       {isFree ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
@@ -826,6 +985,178 @@ export default function AdminPage() {
           });
         }}
       />
+
+      {activeReceipt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setActiveReceipt(null)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-md overflow-y-auto pt-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setActiveReceipt(null)}
+              aria-label="Close receipt"
+              className="absolute right-2 top-0 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <ReceiptCard
+              receipt={activeReceipt}
+              orderType="dine-in"
+              onNewOrder={() => setActiveReceipt(null)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Pre-release room summary modal (shows guests & ordered dishes before freeing) */}
+      {releaseRoomTarget && (() => {
+        const roomNameText = releaseRoomTarget.names[lang] ?? releaseRoomTarget.names.en;
+        const occ = getRoomOccupancyInfo(releaseRoomTarget);
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            onClick={() => setReleaseRoomTarget(null)}
+          >
+            <div
+              className="relative max-h-[90dvh] w-full max-w-md animate-zoom-in overflow-y-auto rounded-[1.75rem] border border-white/25 bg-[#0f3d21]/95 p-5 text-brand-cream shadow-2xl backdrop-blur-2xl sm:p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setReleaseRoomTarget(null)}
+                aria-label="Close"
+                className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-brand-cream hover:bg-white/20"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-brand-gold/15 px-3 py-1 text-[11px] font-bold text-brand-gold-light">
+                <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                {lang === 'ru'
+                  ? 'Перед освобождением комнаты'
+                  : lang === 'en'
+                    ? 'Before Freeing Room'
+                    : 'Xonani boʻshatishdan oldin'}
+              </span>
+
+              <h3 className="mt-3 font-serif text-2xl font-bold text-white">{roomNameText}</h3>
+              <p className="mt-0.5 text-xs text-brand-gold-light">
+                {formatPrice(releaseRoomTarget.pricePerHour)} {roomsUi.perHour}
+                {releaseRoomTarget.bookedUntil ? ` · 🕒 ${releaseRoomTarget.bookedUntil}` : ''}
+              </p>
+
+              {occ.matchedRes && (
+                <div className="mt-3 rounded-xl border border-white/15 bg-black/25 px-3.5 py-2 text-xs">
+                  <span className="font-semibold text-white">{occ.matchedRes.name}</span>
+                  {occ.matchedRes.phone && (
+                    <span className="ml-2 font-mono text-brand-gold-light">{occ.matchedRes.phone}</span>
+                  )}
+                </div>
+              )}
+
+              {/* Big summary cards: Guests + Ordered Dishes */}
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-emerald-400/30 bg-emerald-500/15 p-3.5 text-center">
+                  <Users className="mx-auto h-5 w-5 text-emerald-300" aria-hidden="true" />
+                  <p className="mt-1.5 font-mono text-2xl font-extrabold text-white">
+                    {occ.guestsCount}
+                  </p>
+                  <p className="text-[11px] font-semibold text-emerald-200">
+                    {lang === 'ru'
+                      ? 'человек в комнате'
+                      : lang === 'en'
+                        ? 'guests seated'
+                        : 'kishi oʻtiribdi'}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-brand-gold/40 bg-brand-gold/15 p-3.5 text-center">
+                  <UtensilsCrossed className="mx-auto h-5 w-5 text-brand-gold-light" aria-hidden="true" />
+                  <p className="mt-1.5 font-mono text-2xl font-extrabold text-white">
+                    {occ.dishesCount}
+                  </p>
+                  <p className="text-[11px] font-semibold text-brand-gold-light">
+                    {lang === 'ru'
+                      ? 'заказанных блюд'
+                      : lang === 'en'
+                        ? 'ordered dishes'
+                        : 'ta taom zakaz qilingan'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Ordered dishes breakdown */}
+              <div className="mt-4 rounded-2xl border border-white/15 bg-black/30 p-3.5">
+                <p className="mb-2 text-xs font-bold text-brand-cream/80">
+                  {lang === 'ru'
+                    ? 'Список заказанных блюд:'
+                    : lang === 'en'
+                      ? 'Ordered dishes:'
+                      : 'Zakaz qilingan taomlar:'}
+                </p>
+                {occ.billItems.length === 0 ? (
+                  <p className="text-xs italic text-brand-cream/60">
+                    {lang === 'ru'
+                      ? 'Блюда не заказывались.'
+                      : lang === 'en'
+                        ? 'No dishes ordered yet.'
+                        : 'Hali taom zakaz qilinmagan.'}
+                  </p>
+                ) : (
+                  <>
+                    <ul className="max-h-36 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                      {occ.billItems.map((item) => (
+                        <li key={item.id} className="flex items-center justify-between gap-2">
+                          <span className="truncate text-white">
+                            {item.name} <span className="text-brand-gold-light">×{item.qty}</span>
+                          </span>
+                          <span className="shrink-0 font-mono font-semibold text-brand-cream">
+                            {formatPrice(item.price * item.qty)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-2.5 flex items-center justify-between border-t border-white/15 pt-2 text-xs font-bold">
+                      <span className="text-brand-cream/80">
+                        {lang === 'ru' ? 'Итого по блюдам:' : lang === 'en' ? 'Dishes total:' : 'Taomlar jami:'}
+                      </span>
+                      <span className="font-mono text-sm text-brand-gold-light">
+                        {formatPrice(occ.dishesTotal)}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Confirm / Cancel buttons */}
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setReleaseRoomTarget(null)}
+                  className="rounded-full border border-white/25 bg-white/10 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  {lang === 'ru' ? 'Отмена' : lang === 'en' ? 'Cancel' : 'Bekor qilish'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleRoomStatus(releaseRoomTarget.id);
+                    setReleaseRoomTarget(null);
+                  }}
+                  className="btn-gold py-2.5 text-xs"
+                >
+                  <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {lang === 'ru' ? 'Да, освободить' : lang === 'en' ? 'Yes, Free Room' : 'Ha, boʻshatish'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

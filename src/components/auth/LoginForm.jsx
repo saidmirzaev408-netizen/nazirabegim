@@ -85,6 +85,9 @@ export default function LoginForm({ onSuccess }) {
         label={t.auth.identifier}
         placeholder="+998 90 123 45 67"
         autoComplete="username"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         value={values.identifier}
         onChange={handleChange}
         onBlur={handleBlur}
@@ -97,6 +100,9 @@ export default function LoginForm({ onSuccess }) {
         type="password"
         label={t.auth.password}
         autoComplete="current-password"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         value={values.password}
         onChange={handleChange}
         onBlur={handleBlur}

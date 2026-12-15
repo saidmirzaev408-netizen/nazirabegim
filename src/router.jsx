@@ -1,18 +1,27 @@
 import { useEffect, useState } from 'react';
 
 /**
- * Tiny dependency-free router based on the History API.
- * Routes: "/" (home), "/login", "/register".
- * Vite's dev server already falls back to index.html for unknown paths.
+ * Dependency-free router based on the History API + synchronous subscriber set
+ * so single-click navigation is instant on every desktop and mobile browser.
  */
+const listeners = new Set();
+
+function notifyListeners() {
+  const current = window.location.pathname;
+  listeners.forEach((fn) => fn(current));
+}
 
 export function usePath() {
-  const [path, setPath] = useState(window.location.pathname);
+  const [path, setPath] = useState(() => window.location.pathname);
 
   useEffect(() => {
     const onChange = () => setPath(window.location.pathname);
+    listeners.add(onChange);
     window.addEventListener('popstate', onChange);
-    return () => window.removeEventListener('popstate', onChange);
+    return () => {
+      listeners.delete(onChange);
+      window.removeEventListener('popstate', onChange);
+    };
   }, []);
 
   return path;
@@ -20,32 +29,35 @@ export function usePath() {
 
 /** Programmatic navigation, e.g. navigate('/login') */
 export function navigate(to) {
-  if (to === window.location.pathname + window.location.hash) return;
-  window.history.pushState({}, '', to);
-  window.dispatchEvent(new PopStateEvent('popstate'));
+  const nextPath = to.split('#')[0] || '/';
+  const hash = to.split('#')[1];
+
+  if (to !== window.location.pathname + window.location.hash) {
+    window.history.pushState({}, '', to);
+  }
+  notifyListeners();
 
   // Scroll to the #hash target (if any) after the new page renders, otherwise to top
-  const hash = to.split('#')[1];
   requestAnimationFrame(() => {
     const target = hash && document.getElementById(hash);
     if (target) target.scrollIntoView();
-    else window.scrollTo(0, 0);
+    else if (nextPath !== window.location.pathname || !hash) window.scrollTo(0, 0);
   });
 }
 
-/** <a> that navigates without a full page reload (Ctrl/Cmd-click still opens a new tab) */
-export function Link({ to, onClick, children, ...rest }) {
+/** <a> that navigates instantly on a single click/tap (Ctrl/Cmd-click still opens a new tab) */
+export function Link({ to, onClick, children, className = '', ...rest }) {
   const handleClick = (e) => {
     onClick?.(e);
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (typeof e.button === 'number' && e.button !== 0) return;
     e.preventDefault();
     navigate(to);
   };
 
   return (
-    <a href={to} onClick={handleClick} {...rest}>
+    <a href={to} onClick={handleClick} className={`cursor-pointer touch-manipulation ${className}`} {...rest}>
       {children}
     </a>
   );
 }
-

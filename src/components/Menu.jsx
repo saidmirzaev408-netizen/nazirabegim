@@ -97,11 +97,11 @@ export default function Menu() {
         />
 
         {/* Category tabs */}
-        <div className="-mx-4 mb-10 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <div className="no-scrollbar -mx-4 mb-8 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mb-10 sm:px-0">
           <div
             role="tablist"
             aria-label="Menu categories"
-            className="mx-auto flex w-max gap-2 rounded-full border border-brand-gold/20 bg-white/80 p-1.5 shadow-sm backdrop-blur"
+            className="mx-auto flex w-max gap-1.5 rounded-full border border-brand-gold/20 bg-white/80 p-1.5 shadow-sm backdrop-blur sm:gap-2"
           >
             {categories.map((cat, index) => {
               const selected = activeCategory === cat.id;
@@ -117,9 +117,9 @@ export default function Menu() {
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveCategory(cat.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, index)}
-                  className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${selected
-                      ? 'bg-brand-green text-brand-cream shadow-md'
-                      : 'text-brand-brown/70 hover:bg-brand-cream hover:text-brand-green'
+                  className={`whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold sm:px-5 sm:py-2.5 sm:text-sm ${selected
+                    ? 'bg-brand-green text-brand-cream shadow-md'
+                    : 'text-brand-brown/70 hover:bg-brand-cream hover:text-brand-green'
                     }`}
                 >
                   {t.menu.categories[cat.id] ?? cat.label}

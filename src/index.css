@@ -4,6 +4,12 @@
 
 /* Minimal global CSS – everything else is Tailwind utilities. */
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   h1,
   h2,
   h3,
@@ -40,6 +46,15 @@
   .btn-outline-light {
     @apply btn border-2 border-brand-cream/80 text-brand-cream hover:-translate-y-0.5 hover:bg-brand-cream hover:text-brand-green;
   }
+}
+
+/* Hide scrollbars on horizontal swipe bars (mobile tabs) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Keep browser autofill dark on Login / Register pages */

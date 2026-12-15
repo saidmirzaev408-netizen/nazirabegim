@@ -241,7 +241,7 @@ export default function CartDrawer() {
         <button
           type="button"
           onClick={openCart}
-          className="fixed bottom-5 right-5 z-40 inline-flex animate-zoom-in items-center gap-3 rounded-full bg-brand-green px-5 py-3.5 text-brand-cream shadow-2xl ring-2 ring-brand-gold transition-transform duration-200 hover:-translate-y-1 hover:bg-brand-green-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold"
+          className="fixed bottom-5 right-5 z-40 hidden animate-zoom-in items-center gap-3 rounded-full bg-brand-green px-5 py-3.5 text-brand-cream shadow-2xl ring-2 ring-brand-gold transition-transform duration-200 hover:-translate-y-1 hover:bg-brand-green-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold md:inline-flex"
         >
           <span className="relative inline-flex">
             <ShoppingBag className="h-5 w-5 text-brand-gold-light" aria-hidden="true" />

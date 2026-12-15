@@ -9,6 +9,7 @@ import Reviews from '../components/Reviews';
 import ReservationForm from '../components/ReservationForm';
 import Contact from '../components/Contact';
 import Footer from '../components/Footer';
+import MobileBottomNav from '../components/ui/MobileBottomNav';
 import { INITIAL_ROOMS } from '../data/roomsData';
 
 const ROOMS_KEY = 'nazirabegim_rooms';
@@ -33,6 +34,14 @@ export default function HomePage() {
       // ignore
     }
   }, [rooms]);
+
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === ROOMS_KEY) setRooms(readRooms());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // When a guest completes booking a room, mark it as booked ("Band") live
   const handleRoomBooked = (roomId, time) => {
@@ -69,7 +78,10 @@ export default function HomePage() {
         <Contact />
       </main>
 
-      <Footer />
+      <div className="pb-16 md:pb-0">
+        <Footer />
+      </div>
+      <MobileBottomNav />
     </>
   );
 }

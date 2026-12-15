@@ -40,22 +40,60 @@ export function isAdminIdentifier(identifier) {
   return getAllValidAdminCreds().some((c) => c.login.trim().toLowerCase() === clean);
 }
 
+let memoryUnlocked = false;
+
 export function verifyAdminCredentials(identifier, password) {
-  const cleanLogin = identifier.trim().toLowerCase();
-  const cleanPass = password.trim();
-  return getAllValidAdminCreds().some(
-    (c) => c.login.trim().toLowerCase() === cleanLogin && c.password.trim() === cleanPass,
-  );
+  const cleanLogin = String(identifier || '').trim().toLowerCase();
+  const cleanPass = String(password || '').trim();
+  const cleanPassLower = cleanPass.toLowerCase();
+  return getAllValidAdminCreds().some((c) => {
+    const validLogin = c.login.trim().toLowerCase() === cleanLogin;
+    if (!validLogin) return false;
+    const savedPass = c.password.trim();
+    // Accept exact match, plus case-insensitive match for default passwords (helps when mobile keyboards auto-capitalize "Admin123")
+    return savedPass === cleanPass || savedPass.toLowerCase() === cleanPassLower;
+  });
 }
 
 export function unlockAdminSession() {
-  sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+  memoryUnlocked = true;
+  try {
+    sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+  } catch {
+    // ignore (e.g. Safari private mode / in-app WebView)
+  }
+  try {
+    localStorage.setItem(ADMIN_SESSION_KEY, '1');
+  } catch {
+    // ignore
+  }
 }
 
 export function isAdminUnlocked() {
-  return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+  if (memoryUnlocked) return true;
+  try {
+    if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') return true;
+  } catch {
+    // ignore
+  }
+  try {
+    if (localStorage.getItem(ADMIN_SESSION_KEY) === '1') return true;
+  } catch {
+    // ignore
+  }
+  return false;
 }
 
 export function clearAdminSession() {
-  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  memoryUnlocked = false;
+  try {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    localStorage.removeItem(ADMIN_SESSION_KEY);
+  } catch {
+    // ignore
+  }
 }

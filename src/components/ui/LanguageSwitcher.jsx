@@ -58,12 +58,12 @@ export default function LanguageSwitcher({ variant = 'solid', align = 'right' })
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`Language: ${currentLang.name}`}
-        className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-semibold uppercase tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${triggerStyles}`}
+        className={`inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold sm:h-10 sm:gap-1.5 sm:px-3 sm:text-xs ${triggerStyles}`}
       >
-        <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <Globe className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
         <span>{currentLang.short}</span>
         <ChevronDown
-          className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`h-3 w-3 transition-transform duration-200 sm:h-3.5 sm:w-3.5 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>

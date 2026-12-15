@@ -64,13 +64,13 @@ export default function Logo({ variant = 'dark', className = '' }) {
   const textColor = variant === 'light' ? 'text-brand-cream' : 'text-brand-green';
 
   return (
-    <span className={`inline-flex shrink-0 items-center gap-2.5 ${className}`}>
-      <BrandIcon className="h-10 w-10" />
+    <span className={`inline-flex shrink-0 items-center gap-2 sm:gap-2.5 ${className}`}>
+      <BrandIcon className="h-8 w-8 sm:h-10 sm:w-10" />
       <span className="flex flex-col leading-none">
-        <span className={`whitespace-nowrap font-serif text-xl font-bold tracking-wide ${textColor}`}>
+        <span className={`whitespace-nowrap font-serif text-base font-bold tracking-wide sm:text-xl ${textColor}`}>
           Nazirabegim
         </span>
-        <span className="mt-1 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.22em] text-brand-gold">
+        <span className="mt-0.5 whitespace-nowrap text-[7.5px] font-semibold uppercase tracking-[0.14em] text-brand-gold sm:mt-1 sm:text-[9px] sm:tracking-[0.22em]">
           {t.taglineShort}
         </span>
       </span>

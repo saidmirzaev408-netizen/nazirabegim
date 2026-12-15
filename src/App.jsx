@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { CartProvider } from './context/CartContext';
 import { usePath } from './router';
@@ -12,6 +12,8 @@ import OfflineGate from './components/ui/OfflineGate';
 function AppRoutes() {
   const path = usePath();
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const accountKey = user?.id || user?.email?.toLowerCase() || 'guest';
 
   // Update the browser tab title for each page and language
   useEffect(() => {
@@ -30,9 +32,9 @@ function AppRoutes() {
       {path === '/login' || path === '/register' ? (
         <AuthPage mode={path === '/login' ? 'login' : 'register'} />
       ) : (
-        <HomePage />
+        <HomePage key={accountKey} />
       )}
-      <CartDrawer />
+      <CartDrawer key={accountKey} />
     </>
   );
 }

@@ -31,10 +31,10 @@ export default function Hero() {
         className="pointer-events-none absolute -right-32 top-1/2 -z-10 hidden w-[36rem] -translate-y-1/2 animate-spin-slow opacity-20 md:block"
       />
 
-      <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-32 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-24 sm:px-6 sm:pt-32 lg:px-8">
         <div className="max-w-3xl">
           <p
-            className="mb-6 inline-flex animate-fade-up items-center gap-2 rounded-full border border-brand-gold/40 bg-brand-brown/40 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-brand-gold-light backdrop-blur"
+            className="mb-4 inline-flex animate-fade-up items-center gap-2 rounded-full border border-brand-gold/40 bg-brand-brown/40 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-gold-light backdrop-blur sm:mb-6 sm:px-4 sm:py-2 sm:text-xs sm:tracking-[0.25em]"
           >
             <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
             {t.hero.badge}
@@ -42,25 +42,25 @@ export default function Hero() {
 
           <h1
             id="hero-title"
-            className="animate-fade-up font-serif text-5xl font-bold leading-[1.05] text-brand-cream sm:text-6xl lg:text-8xl"
+            className="animate-fade-up font-serif text-4xl font-bold leading-[1.08] text-brand-cream sm:text-6xl lg:text-8xl"
             style={{ animationDelay: '150ms' }}
           >
             Nazirabegim
           </h1>
 
           <p
-            className="mt-6 max-w-xl animate-fade-up text-lg leading-relaxed text-brand-cream/85 sm:text-xl"
+            className="mt-4 max-w-xl animate-fade-up text-base leading-relaxed text-brand-cream/85 sm:mt-6 sm:text-xl"
             style={{ animationDelay: '300ms' }}
           >
             {t.hero.desc}
           </p>
 
-          <div className="mt-10 flex animate-fade-up flex-col gap-4 sm:flex-row" style={{ animationDelay: '450ms' }}>
-            <a href="#menu" className="btn-gold px-8 py-4 text-base">
+          <div className="mt-7 flex animate-fade-up flex-col gap-3 sm:mt-10 sm:flex-row sm:gap-4" style={{ animationDelay: '450ms' }}>
+            <a href="#menu" className="btn-gold px-6 py-3.5 text-sm sm:px-8 sm:py-4 sm:text-base">
               <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
               {t.hero.viewMenu}
             </a>
-            <a href="#reservation" className="btn-outline-light px-8 py-4 text-base">
+            <a href="#reservation" className="btn-outline-light px-6 py-3.5 text-sm sm:px-8 sm:py-4 sm:text-base">
               <CalendarCheck className="h-5 w-5" aria-hidden="true" />
               {t.hero.bookTable}
             </a>
@@ -68,7 +68,7 @@ export default function Hero() {
 
           {/* Quick highlights */}
           <dl
-            className="mt-14 grid max-w-lg animate-fade-up grid-cols-3 gap-6 border-t border-brand-cream/20 pt-8"
+            className="mt-10 grid max-w-lg animate-fade-up grid-cols-3 gap-3 border-t border-brand-cream/20 pt-6 sm:mt-14 sm:gap-6 sm:pt-8"
             style={{ animationDelay: '600ms' }}
           >
             {[
@@ -78,8 +78,8 @@ export default function Hero() {
             ].map(([value, label]) => (
               <div key={label}>
                 <dt className="sr-only">{label}</dt>
-                <dd className="font-serif text-3xl font-bold text-brand-gold-light">{value}</dd>
-                <dd className="mt-1 text-xs uppercase tracking-wider text-brand-cream/70">{label}</dd>
+                <dd className="font-serif text-2xl font-bold text-brand-gold-light sm:text-3xl">{value}</dd>
+                <dd className="mt-0.5 text-[10px] uppercase tracking-wider text-brand-cream/70 sm:mt-1 sm:text-xs">{label}</dd>
               </div>
             ))}
           </dl>

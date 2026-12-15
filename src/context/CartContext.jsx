@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabaseInsert } from '../lib/supabase';
+import { useAuth } from './AuthContext';
 
-const CART_KEY = 'nazirabegim_cart';
+const CART_PREFIX = 'nazirabegim_cart_';
 const SALES_KEY = 'nazirabegim_sales_v2';
 const CartContext = createContext(null);
 
@@ -57,9 +58,28 @@ function readStorage(key, fallback) {
 }
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(() => readStorage(CART_KEY, []));
+  const { user } = useAuth();
+  const accountKey = user?.id || user?.email?.toLowerCase() || 'guest';
+  const cartStorageKey = `${CART_PREFIX}${accountKey}`;
+
+  // Store { key, items } together so switching accounts never leaks the old account's items
+  const [cartState, setCartState] = useState(() => ({
+    key: cartStorageKey,
+    items: readStorage(cartStorageKey, []),
+  }));
   const [sales, setSales] = useState(() => syncSalesToToday(readStorage(SALES_KEY, null)));
   const [isOpen, setIsOpen] = useState(false);
+
+  // Switch cart immediately when the logged-in account changes
+  useEffect(() => {
+    setCartState({
+      key: cartStorageKey,
+      items: readStorage(cartStorageKey, []),
+    });
+    setIsOpen(false);
+  }, [cartStorageKey]);
+
+  const items = cartState.key === cartStorageKey ? cartState.items : [];
 
   // Automatically reset to 0 if the page stays open past midnight
   useEffect(() => {
@@ -70,12 +90,13 @@ export function CartProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (cartState.key !== cartStorageKey) return;
     try {
-      localStorage.setItem(CART_KEY, JSON.stringify(items));
+      localStorage.setItem(cartStorageKey, JSON.stringify(cartState.items));
     } catch {
       // ignore storage errors
     }
-  }, [items]);
+  }, [cartState, cartStorageKey]);
 
   useEffect(() => {
     try {
@@ -85,29 +106,46 @@ export function CartProvider({ children }) {
     }
   }, [sales]);
 
-  const addItem = useCallback((product) => {
-    setItems((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
-      if (existing) {
-        return prev.map((item) => (item.id === product.id ? { ...item, qty: item.qty + 1 } : item));
-      }
-      return [...prev, { ...product, qty: 1 }];
-    });
-  }, []);
+  const addItem = useCallback(
+    (product) => {
+      setCartState((prev) => {
+        const list = prev.key === cartStorageKey ? prev.items : [];
+        const existing = list.find((item) => item.id === product.id);
+        const nextItems = existing
+          ? list.map((item) => (item.id === product.id ? { ...item, qty: item.qty + 1 } : item))
+          : [...list, { ...product, qty: 1 }];
+        return { key: cartStorageKey, items: nextItems };
+      });
+    },
+    [cartStorageKey],
+  );
 
-  const updateQty = useCallback((id, delta) => {
-    setItems((prev) =>
-      prev
-        .map((item) => (item.id === id ? { ...item, qty: item.qty + delta } : item))
-        .filter((item) => item.qty > 0),
-    );
-  }, []);
+  const updateQty = useCallback(
+    (id, delta) => {
+      setCartState((prev) => {
+        const list = prev.key === cartStorageKey ? prev.items : [];
+        const nextItems = list
+          .map((item) => (item.id === id ? { ...item, qty: item.qty + delta } : item))
+          .filter((item) => item.qty > 0);
+        return { key: cartStorageKey, items: nextItems };
+      });
+    },
+    [cartStorageKey],
+  );
 
-  const removeItem = useCallback((id) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-  }, []);
+  const removeItem = useCallback(
+    (id) => {
+      setCartState((prev) => {
+        const list = prev.key === cartStorageKey ? prev.items : [];
+        return { key: cartStorageKey, items: list.filter((item) => item.id !== id) };
+      });
+    },
+    [cartStorageKey],
+  );
 
-  const clearCart = useCallback(() => setItems([]), []);
+  const clearCart = useCallback(() => {
+    setCartState({ key: cartStorageKey, items: [] });
+  }, [cartStorageKey]);
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
 
