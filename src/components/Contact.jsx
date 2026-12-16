@@ -103,7 +103,7 @@ export default function Contact() {
   ];
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="scroll-mt-20 bg-brand-cream-light py-20 lg:py-28">
+    <section id="contact" aria-labelledby="contact-title" className="scroll-mt-20 bg-brand-cream-light py-14 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           id="contact-title"
@@ -157,7 +157,7 @@ export default function Contact() {
             className={`flex flex-col overflow-hidden bg-white shadow-card transition-all ${
               expanded
                 ? 'fixed inset-4 z-[80] rounded-3xl border-4 border-brand-gold/60 shadow-2xl'
-                : 'min-h-[520px] rounded-[2rem] border-4 border-white lg:col-span-3'
+                : 'min-h-[420px] rounded-3xl border-4 border-white sm:min-h-[520px] sm:rounded-[2rem] lg:col-span-3'
             }`}
           >
             {/* Top dark-emerald zerkalniy search bar */}

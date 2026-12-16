@@ -52,13 +52,13 @@ export default function Reviews() {
   };
 
   const arrowBtn =
-    'inline-flex h-12 w-12 items-center justify-center rounded-full border border-brand-cream/30 text-brand-cream transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-gold hover:bg-brand-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold';
+    'inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-cream/30 text-brand-cream transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-gold hover:bg-brand-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold sm:h-12 sm:w-12';
 
   return (
     <section
       id="reviews"
       aria-labelledby="reviews-title"
-      className="relative scroll-mt-20 overflow-hidden bg-brand-green py-20 lg:py-28"
+      className="relative scroll-mt-20 overflow-hidden bg-brand-green py-14 sm:py-20 lg:py-28"
     >
       <div aria-hidden="true" className="absolute inset-0 bg-suzani-light" />
 
@@ -96,10 +96,10 @@ export default function Reviews() {
                     aria-roledescription="slide"
                     aria-label={`${i + 1} of ${REVIEWS.length}`}
                     aria-hidden={!visible}
-                    className="shrink-0 px-3"
+                    className="shrink-0 px-1.5 sm:px-3"
                     style={{ flexBasis: `${100 / perView}%` }}
                   >
-                    <figure className="flex h-full flex-col rounded-3xl bg-brand-cream-light p-7 shadow-card transition-transform duration-300 hover:-translate-y-1">
+                    <figure className="flex h-full flex-col rounded-2xl bg-brand-cream-light p-5 shadow-card transition-transform duration-300 hover:-translate-y-1 sm:rounded-3xl sm:p-7">
                       <div className="mb-5 flex items-center justify-between">
                         <StarRating rating={review.rating} />
                         <Quote className="h-9 w-9 text-brand-gold/30" aria-hidden="true" />
@@ -133,7 +133,7 @@ export default function Reviews() {
           </div>
 
           {/* Controls */}
-          <div className="mt-10 flex items-center justify-center gap-6">
+          <div className="mt-7 flex items-center justify-center gap-4 sm:mt-10 sm:gap-6">
             <button type="button" onClick={prev} aria-label="Previous review" className={arrowBtn}>
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>

@@ -85,7 +85,7 @@ export default function Menu() {
   };
 
   return (
-    <section id="menu" aria-labelledby="menu-title" className="relative scroll-mt-20 bg-brand-cream py-20 lg:py-28">
+    <section id="menu" aria-labelledby="menu-title" className="relative scroll-mt-20 bg-brand-cream py-14 sm:py-20 lg:py-28">
       <div aria-hidden="true" className="absolute inset-0 bg-suzani opacity-50" />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

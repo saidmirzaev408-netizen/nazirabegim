@@ -69,25 +69,25 @@ export default function About() {
   ];
 
   return (
-    <section id="about" aria-labelledby="about-title" className="relative scroll-mt-20 overflow-hidden bg-brand-cream-light py-20 lg:py-28">
-      <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
+    <section id="about" aria-labelledby="about-title" className="relative scroll-mt-20 overflow-hidden bg-brand-cream-light py-14 sm:py-20 lg:py-28">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:gap-14 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8">
         {/* Image composition */}
         <Reveal className="relative mx-auto w-full max-w-lg lg:max-w-none">
-          <div aria-hidden="true" className="absolute -left-6 -top-6 h-40 w-40 rounded-3xl bg-suzani opacity-80" />
+          <div aria-hidden="true" className="absolute -left-4 -top-4 h-32 w-32 rounded-3xl bg-suzani opacity-80 sm:-left-6 sm:-top-6 sm:h-40 sm:w-40" />
           <SmartImage
             src={unsplash('photo-1414235077428-338989a2e8c0', 1000)}
             alt="Elegant table setting in the Nazirabegim dining room"
-            className="relative aspect-[4/5] w-full rounded-[2rem] object-cover shadow-card"
+            className="relative aspect-square w-full rounded-3xl object-cover shadow-card sm:aspect-[4/5] sm:rounded-[2rem]"
           />
           <SmartImage
             src={wikimedia('Plov Tashkent.jpg', 600)}
             alt="Traditional Uzbek plov served in a ceramic lyagan dish"
-            className="absolute -bottom-8 -right-4 aspect-square w-40 rounded-3xl border-8 border-brand-cream-light object-cover shadow-card sm:w-56"
+            className="absolute bottom-3 right-3 aspect-square w-28 rounded-2xl border-4 border-brand-cream-light object-cover shadow-card sm:-bottom-8 sm:-right-4 sm:w-56 sm:rounded-3xl sm:border-8"
           />
           {/* Floating badge */}
-          <div className="absolute -left-2 bottom-10 flex h-28 w-28 flex-col items-center justify-center rounded-full bg-brand-gold text-center text-white shadow-xl ring-8 ring-brand-cream-light sm:left-6">
-            <span className="font-serif text-3xl font-bold leading-none">2020</span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-widest">{t.about.since}</span>
+          <div className="absolute left-3 top-3 flex h-20 w-20 flex-col items-center justify-center rounded-full bg-brand-gold text-center text-white shadow-xl ring-4 ring-brand-cream-light sm:bottom-10 sm:left-6 sm:top-auto sm:h-28 sm:w-28 sm:ring-8">
+            <span className="font-serif text-xl font-bold leading-none sm:text-3xl">2020</span>
+            <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-widest sm:mt-1 sm:text-[10px]">{t.about.since}</span>
           </div>
         </Reveal>
 
@@ -119,16 +119,16 @@ export default function About() {
       </div>
 
       {/* Key stats */}
-      <div className="mx-auto mt-20 max-w-7xl px-4 sm:px-6 lg:px-8">
-        <dl className="grid gap-5 rounded-[2rem] bg-brand-green bg-suzani-light p-8 shadow-card sm:grid-cols-3 sm:p-10">
+      <div className="mx-auto mt-12 max-w-7xl px-4 sm:mt-20 sm:px-6 lg:px-8">
+        <dl className="grid gap-4 rounded-3xl bg-brand-green bg-suzani-light p-6 shadow-card sm:grid-cols-3 sm:gap-5 sm:rounded-[2rem] sm:p-10">
           {stats.map(({ icon: Icon, value, suffix, label }, i) => (
-            <Reveal key={label} delay={i * 150} className="flex items-center gap-4 sm:flex-col sm:text-center">
-              <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-gold/20 text-brand-gold-light">
-                <Icon className="h-7 w-7" aria-hidden="true" />
+            <Reveal key={label} delay={i * 150} className="flex items-center gap-3.5 sm:flex-col sm:gap-4 sm:text-center">
+              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-gold/20 text-brand-gold-light sm:h-14 sm:w-14">
+                <Icon className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
               </span>
               <div className="flex flex-col-reverse">
-                <dt className="text-sm uppercase tracking-wider text-brand-cream/75">{label}</dt>
-                <dd className="font-serif text-4xl font-bold text-brand-cream lg:text-5xl">
+                <dt className="text-xs uppercase tracking-wider text-brand-cream/75 sm:text-sm">{label}</dt>
+                <dd className="font-serif text-3xl font-bold text-brand-cream sm:text-4xl lg:text-5xl">
                   <Counter end={value} suffix={suffix} />
                 </dd>
               </div>

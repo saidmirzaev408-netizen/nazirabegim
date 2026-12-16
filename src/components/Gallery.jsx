@@ -37,7 +37,7 @@ export default function Gallery() {
   const next = useCallback(() => setActiveIndex((i) => (i + 1) % total), [total]);
 
   return (
-    <section id="gallery" aria-labelledby="gallery-title" className="scroll-mt-20 bg-brand-cream-light py-20 lg:py-28">
+    <section id="gallery" aria-labelledby="gallery-title" className="scroll-mt-20 bg-brand-cream-light py-14 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           id="gallery-title"
@@ -46,8 +46,8 @@ export default function Gallery() {
           subtitle={t.gallery.subtitle}
         />
 
-        {/* Bento grid: 1 col mobile, 2 tablet, 4 desktop */}
-        <ul className="grid auto-rows-[220px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Bento grid: crisp 2-col on mobile, 2 tablet, 4 desktop */}
+        <ul className="grid auto-rows-[155px] grid-cols-2 gap-2.5 sm:auto-rows-[220px] sm:gap-4 lg:grid-cols-4">
           {localizedImages.map((img, i) => (
             <Reveal as="li" key={img.id} delay={(i % 4) * 100} className={img.span}>
               <button
@@ -55,7 +55,7 @@ export default function Gallery() {
                 type="button"
                 onClick={() => open(i)}
                 aria-label={`Open image: ${img.alt}`}
-                className="group relative block h-full w-full overflow-hidden rounded-3xl shadow-card focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold"
+                className="group relative block h-full w-full overflow-hidden rounded-2xl shadow-card focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold sm:rounded-3xl"
               >
                 <SmartImage
                   src={img.src}

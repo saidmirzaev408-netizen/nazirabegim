@@ -18,7 +18,7 @@ export default function Footer() {
     <footer className="relative bg-brand-brown text-brand-cream/80">
       <IkatBand />
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:gap-10 sm:px-6 sm:py-16 lg:grid-cols-4 lg:px-8">
         {/* Brand */}
         <div>
           <a href="#home" aria-label="Nazirabegim – back to top" className="inline-block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold">
@@ -90,7 +90,7 @@ export default function Footer() {
               </li>
             ))}
           </ul>
-          <a href="#reservation" className="btn-gold mt-6">
+          <a href="#reservation" className="btn-gold mt-6 w-full sm:w-auto">
             {t.nav.reserveBtn}
           </a>
         </div>

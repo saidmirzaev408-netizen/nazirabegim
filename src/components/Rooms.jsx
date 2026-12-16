@@ -29,7 +29,7 @@ export default function Rooms({ rooms, onSelectRoom }) {
     <section
       id="rooms"
       aria-labelledby="rooms-title"
-      className="relative scroll-mt-20 overflow-hidden bg-brand-green py-20 lg:py-28"
+      className="relative scroll-mt-20 overflow-hidden bg-brand-green py-14 sm:py-20 lg:py-28"
     >
       {/* Subtle Uzbek suzani background */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-suzani-light" />
@@ -42,15 +42,15 @@ export default function Rooms({ rooms, onSelectRoom }) {
         <SectionHeading id="rooms-title" eyebrow={ui.eyebrow} title={ui.title} subtitle={ui.subtitle} light />
 
         {/* Live availability bar + Filter tabs */}
-        <div className="mb-10 flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <div className="mb-8 flex flex-col items-center justify-between gap-3 sm:mb-10 sm:flex-row sm:gap-4">
           {/* Status counters */}
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-200">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 sm:h-2.5 sm:w-2.5" aria-hidden="true" />
               {availableCount} {ui.freeCount}
             </span>
-            <span className="inline-flex items-center gap-2 rounded-full border border-red-400/30 bg-red-500/15 px-4 py-2 text-sm font-semibold text-red-200">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-400" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-400/30 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-200 sm:gap-2 sm:px-4 sm:py-2 sm:text-sm">
+              <span className="h-2 w-2 rounded-full bg-red-400 sm:h-2.5 sm:w-2.5" aria-hidden="true" />
               {bookedCount} {ui.busyCount}
             </span>
           </div>
@@ -59,7 +59,7 @@ export default function Rooms({ rooms, onSelectRoom }) {
           <div
             role="tablist"
             aria-label="Room availability filter"
-            className="inline-flex rounded-full border border-brand-cream/20 bg-brand-green-dark/80 p-1 backdrop-blur"
+            className="inline-flex max-w-full rounded-full border border-brand-cream/20 bg-brand-green-dark/80 p-1 backdrop-blur"
           >
             {[
               { id: 'all', label: ui.filterAll },
@@ -74,7 +74,7 @@ export default function Rooms({ rooms, onSelectRoom }) {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(tab.id)}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold transition-all duration-200 sm:text-sm ${
+                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-200 sm:px-4 sm:py-2 sm:text-sm ${
                     active ? 'bg-brand-gold text-white shadow' : 'text-brand-cream/75 hover:text-white'
                   }`}
                 >
@@ -138,17 +138,17 @@ export default function Rooms({ rooms, onSelectRoom }) {
                     </span>
 
                     {/* Bottom overlay: Price pill */}
-                    <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-2">
-                      <div className="rounded-2xl bg-brand-brown/85 px-3.5 py-2 backdrop-blur-md">
-                        <span className="font-serif text-xl font-bold text-brand-gold-light">
+                    <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 sm:bottom-3.5 sm:left-4 sm:right-4">
+                      <div className="rounded-xl bg-brand-brown/85 px-3 py-1.5 backdrop-blur-md sm:rounded-2xl sm:px-3.5 sm:py-2">
+                        <span className="font-serif text-base font-bold text-brand-gold-light sm:text-xl">
                           {formatPrice(room.pricePerHour)}
                         </span>
-                        <span className="ml-1 text-xs font-medium text-brand-cream/80">{ui.perHour}</span>
+                        <span className="ml-1 text-[11px] font-medium text-brand-cream/80 sm:text-xs">{ui.perHour}</span>
                       </div>
 
                       {!isAvailable && room.bookedUntil && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-red-950/85 px-3 py-1.5 text-xs font-medium text-red-200 backdrop-blur">
-                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-red-950/85 px-2.5 py-1 text-[11px] font-medium text-red-200 backdrop-blur sm:px-3 sm:py-1.5 sm:text-xs">
+                          <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                           {lang === 'uz'
                             ? `${room.bookedUntil} ${ui.bookedUntil}`
                             : `${ui.bookedUntil} ${room.bookedUntil}`}
@@ -158,9 +158,9 @@ export default function Rooms({ rooms, onSelectRoom }) {
                   </div>
 
                   {/* Card body */}
-                  <div className="flex flex-1 flex-col p-6">
+                  <div className="flex flex-1 flex-col p-4 sm:p-6">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-serif text-2xl font-bold text-brand-green">{name}</h3>
+                      <h3 className="font-serif text-xl font-bold text-brand-green sm:text-2xl">{name}</h3>
                       {isAvailable && <Sparkles className="h-5 w-5 shrink-0 text-brand-gold" aria-hidden="true" />}
                     </div>
 

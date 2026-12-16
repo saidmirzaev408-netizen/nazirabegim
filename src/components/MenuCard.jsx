@@ -38,7 +38,7 @@ export default function MenuCard({ dish, onDelete }) {
   const cartItem = items.find((i) => i.id === dish.id);
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-brand-cream bg-white shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover focus-within:ring-2 focus-within:ring-brand-gold">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-brand-cream bg-white shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-card-hover focus-within:ring-2 focus-within:ring-brand-gold sm:rounded-3xl">
       <div className="relative aspect-[4/3] overflow-hidden">
         <SmartImage
           src={image}
@@ -82,10 +82,10 @@ export default function MenuCard({ dish, onDelete }) {
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-semibold leading-snug text-brand-brown">{name}</h3>
-          <p className="shrink-0 font-semibold text-brand-gold">{formatPrice(price)}</p>
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-2 sm:gap-3">
+          <h3 className="text-base font-semibold leading-snug text-brand-brown sm:text-lg">{name}</h3>
+          <p className="shrink-0 text-sm font-semibold text-brand-gold sm:text-base">{formatPrice(price)}</p>
         </div>
 
         <p className="mt-2 flex-1 text-sm leading-relaxed text-stone-600">{description}</p>
