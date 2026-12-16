@@ -5,6 +5,8 @@ import {
   CalendarDays,
   CheckCircle2,
   DoorOpen,
+  Eye,
+  EyeOff,
   Lock,
   LogOut,
   Plus,
@@ -178,6 +180,7 @@ export default function AdminPage() {
   const [unlocked, setUnlocked] = useState(isAdminUnlocked);
   const [loginInput, setLoginInput] = useState('');
   const [pin, setPin] = useState('');
+  const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState('');
   const [activeTab, setActiveTab] = useState('kassa'); // 'kassa' | 'staff' | 'menu' | 'rooms'
 
@@ -231,6 +234,7 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
+    if (isAdminUnlocked()) setUnlocked(true);
     loadReservations();
     const onStorage = (e) => {
       if (e.key === RESERVATIONS_KEY) setReservations(readStorage(RESERVATIONS_KEY, []));
@@ -470,19 +474,29 @@ export default function AdminPage() {
               autoFocus
               className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
             />
-            <input
-              type="password"
-              value={pin}
-              onChange={(e) => {
-                setPin(e.target.value);
-                setPinError('');
-              }}
-              placeholder={ui.pinPh}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                type={showPin ? 'text' : 'password'}
+                value={pin}
+                onChange={(e) => {
+                  setPin(e.target.value);
+                  setPinError('');
+                }}
+                placeholder={ui.pinPh}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="h-12 w-full rounded-xl border border-white/25 bg-white/10 pl-4 pr-11 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPin((v) => !v)}
+                aria-label={showPin ? 'Hide password' : 'Show password'}
+                className="absolute right-2.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-brand-cream/70 hover:bg-white/10 hover:text-white"
+              >
+                {showPin ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
             {pinError && <p className="text-xs font-medium text-red-300">{pinError}</p>}
             <button type="submit" className="btn-gold w-full py-3.5 text-sm">
               <Lock className="h-4 w-4" aria-hidden="true" />

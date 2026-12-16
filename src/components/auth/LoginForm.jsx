@@ -50,6 +50,11 @@ export default function LoginForm({ onSuccess }) {
         if (verifyAdminCredentials(values.identifier, values.password)) {
           unlockAdminSession();
           navigate('/admin');
+          setTimeout(() => {
+            if (window.location.pathname !== '/admin') {
+              window.location.assign('/admin');
+            }
+          }, 120);
           return;
         }
         throw new Error(

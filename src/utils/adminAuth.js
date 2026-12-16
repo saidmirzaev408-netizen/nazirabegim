@@ -1,7 +1,8 @@
 /**
  * Single source of truth for Admin credentials & session.
  * Default credentials: login = "admin", password = "admin123".
- * Also accepts legacy default ("admin" / "1234") and any previously saved custom admin credentials.
+ * Accepts Latin/Cyrillic mobile keyboard variants ("admin", "админ", "admin@nazirabegim.uz"),
+ * ignores accidental spaces/capitalization, and persists session across memory, storage, and cookie.
  */
 export const ADMIN_SESSION_KEY = 'nazirabegim_admin_ok';
 export const ADMIN_CREDS_KEY = 'nazirabegim_admin_creds_v2';
@@ -12,10 +13,29 @@ export const DEFAULT_ADMIN_CREDS = {
   password: 'admin123',
 };
 
+const ADMIN_ALIASES = ['admin', 'админ', 'admin@nazirabegim.uz'];
+
+function normalizeLogin(val) {
+  return String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '');
+}
+
+function normalizePass(val) {
+  return String(val || '')
+    .trim()
+    .replace(/\s+/g, '');
+}
+
 function getAllValidAdminCreds() {
   const list = [
     DEFAULT_ADMIN_CREDS,
     { login: 'admin', password: '1234' },
+    { login: 'админ', password: 'admin123' },
+    { login: 'админ', password: 'админ123' },
+    { login: 'админ', password: '1234' },
+    { login: 'admin@nazirabegim.uz', password: 'admin123' },
   ];
 
   for (const key of [ADMIN_CREDS_KEY, LEGACY_CREDS_KEY]) {
@@ -35,22 +55,23 @@ function getAllValidAdminCreds() {
 }
 
 export function isAdminIdentifier(identifier) {
-  const clean = identifier.trim().toLowerCase();
+  const clean = normalizeLogin(identifier);
   if (!clean) return false;
-  return getAllValidAdminCreds().some((c) => c.login.trim().toLowerCase() === clean);
+  if (ADMIN_ALIASES.includes(clean)) return true;
+  return getAllValidAdminCreds().some((c) => normalizeLogin(c.login) === clean);
 }
 
 let memoryUnlocked = false;
 
 export function verifyAdminCredentials(identifier, password) {
-  const cleanLogin = String(identifier || '').trim().toLowerCase();
-  const cleanPass = String(password || '').trim();
+  const cleanLogin = normalizeLogin(identifier);
+  const cleanPass = normalizePass(password);
   const cleanPassLower = cleanPass.toLowerCase();
+
   return getAllValidAdminCreds().some((c) => {
-    const validLogin = c.login.trim().toLowerCase() === cleanLogin;
+    const validLogin = normalizeLogin(c.login) === cleanLogin;
     if (!validLogin) return false;
-    const savedPass = c.password.trim();
-    // Accept exact match, plus case-insensitive match for default passwords (helps when mobile keyboards auto-capitalize "Admin123")
+    const savedPass = normalizePass(c.password);
     return savedPass === cleanPass || savedPass.toLowerCase() === cleanPassLower;
   });
 }
@@ -60,10 +81,15 @@ export function unlockAdminSession() {
   try {
     sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
   } catch {
-    // ignore (e.g. Safari private mode / in-app WebView)
+    // ignore
   }
   try {
     localStorage.setItem(ADMIN_SESSION_KEY, '1');
+  } catch {
+    // ignore
+  }
+  try {
+    document.cookie = `${ADMIN_SESSION_KEY}=1; path=/; max-age=604800; SameSite=Lax`;
   } catch {
     // ignore
   }
@@ -81,6 +107,13 @@ export function isAdminUnlocked() {
   } catch {
     // ignore
   }
+  try {
+    if (typeof document !== 'undefined' && document.cookie.includes(`${ADMIN_SESSION_KEY}=1`)) {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
   return false;
 }
 
@@ -93,6 +126,11 @@ export function clearAdminSession() {
   }
   try {
     localStorage.removeItem(ADMIN_SESSION_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    document.cookie = `${ADMIN_SESSION_KEY}=; path=/; max-age=0; SameSite=Lax`;
   } catch {
     // ignore
   }
