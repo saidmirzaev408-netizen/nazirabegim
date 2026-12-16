@@ -5,7 +5,6 @@ import LanguageSwitcher from './ui/LanguageSwitcher';
 import useScrollSpy from '../hooks/useScrollSpy';
 import useLockBodyScroll from '../hooks/useLockBodyScroll';
 import { NAV_LINKS } from '../data/siteData';
-import { navigate } from '../router';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useCart } from '../context/CartContext';
@@ -82,7 +81,7 @@ export default function Navbar() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${solid
+      className={`fixed inset-x-0 top-0 z-[60] transition-all duration-500 ${solid
           ? 'border-b border-white/60 bg-[#fffbeb]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_36px_-10px_rgba(20,83,45,0.22)] backdrop-blur-2xl backdrop-saturate-150'
           : 'border-b border-white/20 bg-[#0c2216]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_32px_-8px_rgba(0,0,0,0.32)] backdrop-blur-xl backdrop-saturate-150'
         }`}
@@ -194,9 +193,8 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => navigate('/login')}
+            <a
+              href="/login"
               className={`hidden h-10 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold backdrop-blur-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold active:scale-95 sm:inline-flex ${solid
                   ? 'border border-white/70 bg-white/55 text-brand-green shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:bg-white/80'
                   : 'border border-white/25 bg-white/10 text-brand-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] hover:bg-white/20'
@@ -204,7 +202,7 @@ export default function Navbar() {
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               {t.nav.login}
-            </button>
+            </a>
           )}
 
           {/* Primary Gold CTA */}
@@ -280,17 +278,14 @@ export default function Navbar() {
                 {t.nav.logout} ({user.name.split(' ')[0]})
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  navigate('/login');
-                }}
+              <a
+                href="/login"
+                onClick={closeMenu}
                 className="inline-flex w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-full border border-brand-green/25 bg-white py-3.5 text-base font-semibold text-brand-green active:scale-95"
               >
                 <LogIn className="h-5 w-5" aria-hidden="true" />
                 {t.nav.loginRegister}
-              </button>
+              </a>
             )}
           </li>
         </ul>
