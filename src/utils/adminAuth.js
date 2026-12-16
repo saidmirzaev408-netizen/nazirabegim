@@ -28,7 +28,45 @@ function normalizePass(val) {
     .replace(/\s+/g, '');
 }
 
+export function getSavedAdminCreds() {
+  try {
+    const raw = localStorage.getItem(ADMIN_CREDS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.login && parsed?.password) {
+        return { login: String(parsed.login), password: String(parsed.password) };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function getActiveAdminCreds() {
+  return getSavedAdminCreds() || DEFAULT_ADMIN_CREDS;
+}
+
+export function saveAdminCreds(login, password) {
+  const next = {
+    login: String(login || '').trim(),
+    password: String(password || '').trim(),
+  };
+  if (!next.login || !next.password) return false;
+  try {
+    localStorage.setItem(ADMIN_CREDS_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function getAllValidAdminCreds() {
+  const custom = getSavedAdminCreds();
+  if (custom) {
+    return [custom];
+  }
+
   const list = [
     DEFAULT_ADMIN_CREDS,
     { login: 'admin', password: '1234' },
@@ -38,18 +76,16 @@ function getAllValidAdminCreds() {
     { login: 'admin@nazirabegim.uz', password: 'admin123' },
   ];
 
-  for (const key of [ADMIN_CREDS_KEY, LEGACY_CREDS_KEY]) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.login && parsed?.password) {
-          list.push({ login: String(parsed.login), password: String(parsed.password) });
-        }
+  try {
+    const raw = localStorage.getItem(LEGACY_CREDS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.login && parsed?.password) {
+        list.push({ login: String(parsed.login), password: String(parsed.password) });
       }
-    } catch {
-      // ignore
     }
+  } catch {
+    // ignore
   }
   return list;
 }
@@ -57,6 +93,8 @@ function getAllValidAdminCreds() {
 export function isAdminIdentifier(identifier) {
   const clean = normalizeLogin(identifier);
   if (!clean) return false;
+  const custom = getSavedAdminCreds();
+  if (custom) return normalizeLogin(custom.login) === clean;
   if (ADMIN_ALIASES.includes(clean)) return true;
   return getAllValidAdminCreds().some((c) => normalizeLogin(c.login) === clean);
 }

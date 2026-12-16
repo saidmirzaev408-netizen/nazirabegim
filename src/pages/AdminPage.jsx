@@ -7,6 +7,7 @@ import {
   DoorOpen,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   LogOut,
   Plus,
@@ -39,7 +40,9 @@ import { unsplash } from '../data/images';
 import { supabaseDelete, supabaseInsert, supabaseSelect } from '../lib/supabase';
 import {
   clearAdminSession,
+  getActiveAdminCreds,
   isAdminUnlocked,
+  saveAdminCreds,
   unlockAdminSession,
   verifyAdminCredentials,
 } from '../utils/adminAuth';
@@ -201,6 +204,13 @@ export default function AdminPage() {
   const [bookGuestPhone, setBookGuestPhone] = useState('');
   const [bookGuestsCount, setBookGuestsCount] = useState('4');
   const [bookUntilTime, setBookUntilTime] = useState('22:00');
+  const [passModalOpen, setPassModalOpen] = useState(false);
+  const [curPass, setCurPass] = useState('');
+  const [newAdminLogin, setNewAdminLogin] = useState('');
+  const [newAdminPass, setNewAdminPass] = useState('');
+  const [confirmAdminPass, setConfirmAdminPass] = useState('');
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [passMsg, setPassMsg] = useState({ type: '', text: '' });
 
   const loadReservations = async () => {
     const localList = readStorage(RESERVATIONS_KEY, []);
@@ -375,6 +385,84 @@ export default function AdminPage() {
     setUnlocked(false);
     setLoginInput('');
     setPin('');
+  };
+
+  const openPasswordModal = () => {
+    const active = getActiveAdminCreds();
+    setCurPass('');
+    setNewAdminLogin(active.login);
+    setNewAdminPass('');
+    setConfirmAdminPass('');
+    setShowNewPass(false);
+    setPassMsg({ type: '', text: '' });
+    setPassModalOpen(true);
+  };
+
+  const handleSaveNewPassword = (e) => {
+    e.preventDefault();
+    const active = getActiveAdminCreds();
+    if (!verifyAdminCredentials(active.login, curPass)) {
+      setPassMsg({
+        type: 'error',
+        text:
+          lang === 'ru'
+            ? 'Текущий пароль неверен.'
+            : lang === 'en'
+              ? 'Current password is incorrect.'
+              : 'Joriy parol notoʻgʻri.',
+      });
+      return;
+    }
+    if (newAdminLogin.trim().length < 3) {
+      setPassMsg({
+        type: 'error',
+        text:
+          lang === 'ru'
+            ? 'Логин должен быть не менее 3 символов.'
+            : lang === 'en'
+              ? 'Login must be at least 3 characters.'
+              : 'Login kamida 3 ta belgidan iborat boʻlishi kerak.',
+      });
+      return;
+    }
+    if (newAdminPass.trim().length < 4) {
+      setPassMsg({
+        type: 'error',
+        text:
+          lang === 'ru'
+            ? 'Новый пароль должен быть не менее 4 символов.'
+            : lang === 'en'
+              ? 'New password must be at least 4 characters.'
+              : 'Yangi parol kamida 4 ta belgidan iborat boʻlishi kerak.',
+      });
+      return;
+    }
+    if (newAdminPass.trim() !== confirmAdminPass.trim()) {
+      setPassMsg({
+        type: 'error',
+        text:
+          lang === 'ru'
+            ? 'Пароли не совпадают.'
+            : lang === 'en'
+              ? 'Passwords do not match.'
+              : 'Yangi parollar bir-biriga mos emas.',
+      });
+      return;
+    }
+
+    saveAdminCreds(newAdminLogin, newAdminPass);
+    setPassMsg({
+      type: 'success',
+      text:
+        lang === 'ru'
+          ? 'Логин и пароль успешно обновлены!'
+          : lang === 'en'
+            ? 'Login & password updated successfully!'
+            : 'Login va parol muvaffaqiyatli oʻzgartirildi!',
+    });
+    setCurPass('');
+    setNewAdminPass('');
+    setConfirmAdminPass('');
   };
 
   const getRoomOccupancyInfo = (room) => {
@@ -625,7 +713,7 @@ export default function AdminPage() {
 
   if (!unlocked) {
     return (
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0b1f13] px-4 text-brand-cream">
+      <div className="auth-dark relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0b1f13] px-4 text-brand-cream">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-suzani-light opacity-35" />
         <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-brand-gold/20 blur-3xl" />
 
@@ -728,6 +816,17 @@ export default function AdminPage() {
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <LanguageSwitcher variant="transparent" />
+            <button
+              type="button"
+              onClick={openPasswordModal}
+              title={lang === 'ru' ? 'Сменить пароль' : lang === 'en' ? 'Change Password' : 'Parolni oʻzgartirish'}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-brand-gold/40 bg-brand-gold/15 px-3 text-xs font-semibold text-brand-gold-light transition-colors hover:bg-brand-gold/30 sm:px-3.5"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden md:inline">
+                {lang === 'ru' ? 'Пароль' : lang === 'en' ? 'Password' : 'Parol'}
+              </span>
+            </button>
             <Link
               to="/"
               className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 text-xs font-semibold text-brand-cream transition-colors hover:bg-white/20"
@@ -1244,17 +1343,15 @@ export default function AdminPage() {
                   setActiveTab(id);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[9px] font-semibold transition-all active:scale-95 ${
-                  active ? 'bg-brand-gold/25 text-brand-gold-light' : 'text-brand-cream/70 hover:text-white'
-                }`}
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[9px] font-semibold transition-all active:scale-95 ${active ? 'bg-brand-gold/25 text-brand-gold-light' : 'text-brand-cream/70 hover:text-white'
+                  }`}
               >
                 <span className="relative">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   {badgeCount > 0 && (
                     <span
-                      className={`absolute -right-2 -top-1.5 inline-flex h-3.5 min-w-[0.9rem] items-center justify-center rounded-full px-0.5 text-[8px] font-bold text-white ${
-                        id === 'rooms' ? 'bg-red-500' : 'bg-brand-gold'
-                      }`}
+                      className={`absolute -right-2 -top-1.5 inline-flex h-3.5 min-w-[0.9rem] items-center justify-center rounded-full px-0.5 text-[8px] font-bold text-white ${id === 'rooms' ? 'bg-red-500' : 'bg-brand-gold'
+                        }`}
                     >
                       {badgeCount}
                     </span>
@@ -1607,6 +1704,165 @@ export default function AdminPage() {
           </div>
         );
       })()}
+
+      {/* Change Admin Login & Password Modal */}
+      {passModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setPassModalOpen(false)}
+        >
+          <div
+            className="relative max-h-[90dvh] w-full max-w-md animate-zoom-in overflow-y-auto rounded-[1.75rem] border border-white/25 bg-[#0f3d21]/95 p-5 text-brand-cream shadow-2xl backdrop-blur-2xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPassModalOpen(false)}
+              aria-label="Close"
+              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-brand-cream hover:bg-white/20"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-brand-gold/15 px-3 py-1 text-[11px] font-bold text-brand-gold-light">
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+              {lang === 'ru'
+                ? 'Безопасность Админ-панели'
+                : lang === 'en'
+                  ? 'Admin Security'
+                  : 'Admin xavfsizligi'}
+            </span>
+
+            <h3 className="mt-3 font-serif text-2xl font-bold text-white">
+              {lang === 'ru'
+                ? 'Сменить логин и пароль'
+                : lang === 'en'
+                  ? 'Change Login & Password'
+                  : 'Login va parolni oʻzgartirish'}
+            </h3>
+
+            <form onSubmit={handleSaveNewPassword} className="mt-5 space-y-3.5">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-brand-cream/85">
+                  {lang === 'ru' ? 'Текущий пароль *' : lang === 'en' ? 'Current password *' : 'Joriy parol *'}
+                </label>
+                <input
+                  type={showNewPass ? 'text' : 'password'}
+                  required
+                  value={curPass}
+                  onChange={(e) => {
+                    setCurPass(e.target.value);
+                    setPassMsg({ type: '', text: '' });
+                  }}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="••••••••"
+                  className="h-11 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-base text-white placeholder:text-brand-cream/45 focus:border-brand-gold-light focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-brand-cream/85">
+                  {lang === 'ru' ? 'Новый логин *' : lang === 'en' ? 'New login *' : 'Yangi login *'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newAdminLogin}
+                  onChange={(e) => {
+                    setNewAdminLogin(e.target.value);
+                    setPassMsg({ type: '', text: '' });
+                  }}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="h-11 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-base text-white placeholder:text-brand-cream/45 focus:border-brand-gold-light focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-brand-cream/85">
+                  {lang === 'ru' ? 'Новый пароль *' : lang === 'en' ? 'New password *' : 'Yangi parol *'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPass ? 'text' : 'password'}
+                    required
+                    value={newAdminPass}
+                    onChange={(e) => {
+                      setNewAdminPass(e.target.value);
+                      setPassMsg({ type: '', text: '' });
+                    }}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    placeholder="••••••"
+                    className="h-11 w-full rounded-xl border border-white/25 bg-white/10 pl-4 pr-11 text-base text-white placeholder:text-brand-cream/45 focus:border-brand-gold-light focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPass((v) => !v)}
+                    aria-label={showNewPass ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-brand-cream/70 hover:bg-white/10 hover:text-white"
+                  >
+                    {showNewPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-brand-cream/85">
+                  {lang === 'ru'
+                    ? 'Подтвердите новый пароль *'
+                    : lang === 'en'
+                      ? 'Confirm new password *'
+                      : 'Yangi parolni tasdiqlang *'}
+                </label>
+                <input
+                  type={showNewPass ? 'text' : 'password'}
+                  required
+                  value={confirmAdminPass}
+                  onChange={(e) => {
+                    setConfirmAdminPass(e.target.value);
+                    setPassMsg({ type: '', text: '' });
+                  }}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="••••••"
+                  className="h-11 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-base text-white placeholder:text-brand-cream/45 focus:border-brand-gold-light focus:outline-none"
+                />
+              </div>
+
+              {passMsg.text && (
+                <p
+                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${passMsg.type === 'success'
+                      ? 'border border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                      : 'border border-red-400/40 bg-red-500/20 text-red-200'
+                    }`}
+                >
+                  {passMsg.text}
+                </p>
+              )}
+
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPassModalOpen(false)}
+                  className="rounded-full border border-white/25 bg-white/10 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                >
+                  {lang === 'ru' ? 'Закрыть' : lang === 'en' ? 'Close' : 'Yopish'}
+                </button>
+                <button type="submit" className="btn-gold py-2.5 text-xs">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {lang === 'ru' ? 'Сохранить' : lang === 'en' ? 'Save' : 'Saqlash'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
