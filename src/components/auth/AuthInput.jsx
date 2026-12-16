@@ -23,7 +23,7 @@ export default function AuthInput({ id, label, type = 'text', error, optional = 
           type={isPassword && visible ? 'text' : type}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`h-14 w-full rounded-xl border bg-[#151f1c] px-4 text-[15px] text-white placeholder:text-[#9aa8a3]/60 transition-colors duration-200 focus:outline-none focus:ring-2 ${
+          className={`h-14 w-full rounded-xl border bg-[#151f1c] px-4 text-base text-white placeholder:text-[#9aa8a3]/60 transition-colors duration-200 focus:outline-none focus:ring-2 ${
             isPassword ? 'pr-28' : ''
           } ${
             error

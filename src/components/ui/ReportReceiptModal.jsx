@@ -103,7 +103,7 @@ export default function ReportReceiptModal({ isOpen, onClose }) {
   const { sales } = useCart();
   const { lang } = useLanguage();
   const ui = REPORT_UI[lang] ?? REPORT_UI.en;
-  const [qrFailed, setQrFailed] = useState(false);
+  const [qrStep, setQrStep] = useState(0);
 
   useLockBodyScroll(isOpen);
 
@@ -135,9 +135,14 @@ export default function ReportReceiptModal({ isOpen, onClose }) {
     `Code: ${zCode}`,
   ].join(' | ');
 
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&color=14532d&bgcolor=fffdf7&data=${encodeURIComponent(
-    qrData,
-  )}`;
+  const qrUrls = [
+    `https://quickchart.io/qr?size=220&margin=2&ecLevel=M&dark=111111&light=ffffff&text=${encodeURIComponent(
+      qrData,
+    )}`,
+    `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&color=111111&bgcolor=ffffff&data=${encodeURIComponent(
+      qrData,
+    )}`,
+  ];
 
   return (
     <div
@@ -239,22 +244,22 @@ export default function ReportReceiptModal({ isOpen, onClose }) {
 
             {/* Scannable QR Code */}
             <div className="flex flex-col items-center pt-4 text-center">
-              <div className="rounded-2xl border-2 border-dashed border-brand-green/25 bg-white p-2 shadow-sm">
-                {qrFailed ? (
-                  <div className="flex h-32 w-32 items-center justify-center font-mono text-xs text-stone-400">
+              <div className="rounded-xl border border-stone-300 bg-white p-2 shadow-sm">
+                {qrStep < qrUrls.length ? (
+                  <img
+                    src={qrUrls[qrStep]}
+                    alt={`Z-Report QR ${zCode}`}
+                    onError={() => setQrStep((s) => s + 1)}
+                    className="h-36 w-36 [image-rendering:pixelated]"
+                  />
+                ) : (
+                  <div className="flex h-36 w-36 items-center justify-center font-mono text-xs text-stone-400">
                     {zCode}
                   </div>
-                ) : (
-                  <img
-                    src={qrUrl}
-                    alt={`Z-Report QR ${zCode}`}
-                    onError={() => setQrFailed(true)}
-                    className="h-32 w-32 rounded-lg"
-                  />
                 )}
               </div>
               <p className="mt-2 max-w-[230px] text-[11px] leading-snug text-stone-500">{ui.qrHint}</p>
-              <p className="mt-1 font-mono text-[10px] tracking-widest text-stone-400">FM: {zCode}</p>
+              <p className="mt-1 font-mono text-[10px] tracking-widest text-stone-400">KKM: LG42008914 · {zCode}</p>
             </div>
           </div>
 

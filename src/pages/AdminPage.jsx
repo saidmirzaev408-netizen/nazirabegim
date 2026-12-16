@@ -196,6 +196,11 @@ export default function AdminPage() {
   const [addDishOpen, setAddDishOpen] = useState(false);
   const [activeReceipt, setActiveReceipt] = useState(null);
   const [releaseRoomTarget, setReleaseRoomTarget] = useState(null);
+  const [bookRoomTarget, setBookRoomTarget] = useState(null);
+  const [bookGuestName, setBookGuestName] = useState('');
+  const [bookGuestPhone, setBookGuestPhone] = useState('');
+  const [bookGuestsCount, setBookGuestsCount] = useState('4');
+  const [bookUntilTime, setBookUntilTime] = useState('22:00');
 
   const loadReservations = async () => {
     const localList = readStorage(RESERVATIONS_KEY, []);
@@ -379,32 +384,208 @@ export default function AdminPage() {
     const matchedRes = reservations.find(
       (res) => res.room_name && roomNames.includes(res.room_name.toLowerCase()),
     );
-    const billItems = matchedRes?.billItems || [];
+    const hasRoomBill = Array.isArray(room.billItems) && room.billItems.length > 0;
+    const billItems = hasRoomBill ? room.billItems : matchedRes?.billItems || [];
+    const roomHours = room.roomHours ?? matchedRes?.roomHours ?? 0;
+    const includeService = Boolean(room.includeService ?? matchedRes?.includeService);
+    const paid = Boolean(room.paid ?? matchedRes?.paid);
+    const payMethod = room.payMethod || matchedRes?.payMethod || 'cash';
+    const orderNumber = room.orderNumber || matchedRes?.orderNumber || null;
+    const paidAt = room.paidAt || matchedRes?.paidAt || null;
+
     const dishesCount = billItems.reduce((sum, item) => sum + item.qty, 0);
     const dishesTotal = billItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const roomFee = (room.pricePerHour || 0) * roomHours;
+    const baseSubtotal = dishesTotal + roomFee;
+    const serviceFee = includeService ? Math.round(baseSubtotal * 0.1) : 0;
+    const grandTotal = baseSubtotal + serviceFee;
+
     const fallbackGuests = parseInt(String(room.capacity || '4'), 10) || 4;
-    const guestsCount = Number(matchedRes?.guests) || room.currentGuests || fallbackGuests;
+    const guestsCount = Number(room.currentGuests) || Number(matchedRes?.guests) || fallbackGuests;
+    const guestName = room.bookedByName || matchedRes?.name || '';
+    const guestPhone = room.bookedByPhone || matchedRes?.phone || '';
 
     return {
       matchedRes,
+      guestName,
+      guestPhone,
       guestsCount,
       billItems,
+      roomHours,
+      includeService,
+      paid,
+      payMethod,
+      orderNumber,
+      paidAt,
       dishesCount,
       dishesTotal,
+      roomFee,
+      serviceFee,
+      grandTotal,
     };
+  };
+
+  const updateRoomBill = (roomId, patch) => {
+    setRooms((prev) => prev.map((r) => (r.id === roomId ? { ...r, ...patch } : r)));
+    const targetRoom = rooms.find((r) => r.id === roomId);
+    if (targetRoom) {
+      const roomNames = Object.values(targetRoom.names || {})
+        .filter(Boolean)
+        .map((n) => n.toLowerCase());
+      const matched = reservations.find(
+        (res) => res.room_name && roomNames.includes(res.room_name.toLowerCase()),
+      );
+      if (matched) updateReservationFields(matched.id, patch);
+    }
+  };
+
+  const handleCheckoutRoom = ({
+    reservation: roomTarget,
+    items,
+    subtotal,
+    serviceFee,
+    total,
+    method,
+    paymentLabel,
+    alreadyPaid,
+  }) => {
+    const nowTime = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    const orderNumber =
+      roomTarget.orderNumber || `NZ-${String(Math.floor(1000 + Math.random() * 9000))}`;
+
+    if (!alreadyPaid) {
+      recordOrder({
+        orderNumber,
+        customerName: roomTarget.room_name || roomTarget.name,
+        method,
+        total,
+        time: nowTime,
+      });
+      updateRoomBill(roomTarget.id, {
+        paid: true,
+        orderNumber,
+        payMethod: method,
+        paidAt: nowTime,
+      });
+    }
+
+    setActiveReceipt({
+      orderNumber,
+      time: roomTarget.paidAt || nowTime,
+      customerName: roomTarget.name || roomTarget.room_name,
+      customerPhone: roomTarget.phone || '',
+      tableOrAddress: roomTarget.room_name,
+      paymentLabel,
+      items,
+      subtotal,
+      serviceFee,
+      deliveryFee: 0,
+      total,
+    });
+  };
+
+  const openBookRoomModal = (room) => {
+    const defaultGuests = parseInt(String(room.capacity || '4'), 10) || 4;
+    setBookRoomTarget(room);
+    setBookGuestName('');
+    setBookGuestPhone('+998 ');
+    setBookGuestsCount(String(defaultGuests));
+    setBookUntilTime('22:00');
+  };
+
+  const handleConfirmBookRoom = (e) => {
+    e.preventDefault();
+    if (!bookRoomTarget || !bookGuestName.trim() || !bookGuestPhone.trim()) return;
+
+    const cleanName = bookGuestName.trim();
+    const cleanPhone = bookGuestPhone.trim();
+    const guestsNum = Math.max(1, Number(bookGuestsCount) || 2);
+    const until = bookUntilTime || '22:00';
+    const roomLabel = bookRoomTarget.names[lang] ?? bookRoomTarget.names.en;
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    // 1. Mark room as booked with guest details
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === bookRoomTarget.id
+          ? {
+            ...r,
+            status: 'booked',
+            bookedUntil: until,
+            bookedByName: cleanName,
+            bookedByPhone: cleanPhone,
+            currentGuests: guestsNum,
+            billItems: [],
+            roomHours: 0,
+            includeService: false,
+            paid: false,
+            orderNumber: null,
+            paidAt: null,
+          }
+          : r,
+      ),
+    );
+
+    // 2. Also add to Reservations list + Supabase
+    const newRes = {
+      id: `local-${Date.now()}`,
+      name: cleanName,
+      phone: cleanPhone,
+      date: todayIso,
+      time: until,
+      guests: guestsNum,
+      room_name: roomLabel,
+      notes: '',
+      status: 'confirmed',
+      billItems: [],
+      created_at: new Date().toISOString(),
+    };
+    setReservations((prev) => {
+      const next = [newRes, ...prev];
+      try {
+        localStorage.setItem(RESERVATIONS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+    supabaseInsert('reservations', {
+      name: cleanName,
+      phone: cleanPhone,
+      date: todayIso,
+      time: until,
+      guests: guestsNum,
+      room_name: roomLabel,
+      notes: '',
+    });
+
+    setBookRoomTarget(null);
   };
 
   const toggleRoomStatus = (id) => {
     setRooms((prev) =>
-      prev.map((r) =>
-        r.id === id
-          ? {
-            ...r,
-            status: r.status === 'available' ? 'booked' : 'available',
-            bookedUntil: r.status === 'available' ? '22:00' : null,
-          }
-          : r,
-      ),
+      prev.map((r) => {
+        if (r.id !== id) return r;
+        const becomingBooked = r.status === 'available';
+        return {
+          ...r,
+          status: becomingBooked ? 'booked' : 'available',
+          bookedUntil: becomingBooked ? '22:00' : null,
+          ...(becomingBooked
+            ? {}
+            : {
+              bookedByName: '',
+              bookedByPhone: '',
+              billItems: [],
+              roomHours: 0,
+              includeService: false,
+              paid: false,
+              orderNumber: null,
+              paidAt: null,
+              currentGuests: null,
+            }),
+        };
+      }),
     );
   };
 
@@ -448,7 +629,7 @@ export default function AdminPage() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-suzani-light opacity-35" />
         <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-brand-gold/20 blur-3xl" />
 
-        <div className="relative z-10 w-full max-w-md rounded-[2rem] border border-white/25 bg-[#0f3d21]/90 p-8 text-center shadow-2xl backdrop-blur-2xl">
+        <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/25 bg-[#0f3d21]/90 p-6 text-center shadow-2xl backdrop-blur-2xl sm:rounded-[2rem] sm:p-8">
           <div className="mx-auto mb-4 flex justify-center">
             <BrandIcon className="h-14 w-14" />
           </div>
@@ -456,12 +637,14 @@ export default function AdminPage() {
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             Nazirabegim
           </span>
-          <h1 className="mt-3 font-serif text-3xl font-bold text-white">{ui.gateTitle}</h1>
+          <h1 className="mt-3 font-serif text-2xl font-bold text-white sm:text-3xl">{ui.gateTitle}</h1>
           <p className="mt-2 text-sm text-brand-cream/75">{ui.gateSub}</p>
 
           <form onSubmit={handlePinSubmit} className="mt-6 space-y-3.5">
             <input
               type="text"
+              inputMode="text"
+              autoComplete="username"
               value={loginInput}
               onChange={(e) => {
                 setLoginInput(e.target.value);
@@ -472,11 +655,12 @@ export default function AdminPage() {
               autoCorrect="off"
               spellCheck={false}
               autoFocus
-              className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
+              className="h-12 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-base text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
             />
             <div className="relative">
               <input
                 type={showPin ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={pin}
                 onChange={(e) => {
                   setPin(e.target.value);
@@ -486,7 +670,7 @@ export default function AdminPage() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                className="h-12 w-full rounded-xl border border-white/25 bg-white/10 pl-4 pr-11 text-sm text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
+                className="h-12 w-full rounded-xl border border-white/25 bg-white/10 pl-4 pr-11 text-base text-white placeholder:text-brand-cream/50 focus:border-brand-gold-light focus:outline-none"
               />
               <button
                 type="button"
@@ -564,7 +748,7 @@ export default function AdminPage() {
       </header>
 
       {/* Main Admin Workspace */}
-      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+      <main className="mx-auto max-w-7xl px-3 pb-24 pt-5 sm:px-6 sm:py-8 md:pb-8 lg:px-8">
         {/* Section tabs — horizontally swipeable on phones */}
         <div className="no-scrollbar -mx-3 mb-6 flex flex-nowrap gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0">
           {tabs.map(({ id, label, icon: Icon }) => {
@@ -936,39 +1120,91 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      {/* Live occupancy summary: guests & ordered dishes */}
+                      {/* Live occupancy summary: guest info, guests count, ordered dishes & total + interactive bill/receipt */}
                       {!isFree && occ && (
-                        <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs">
-                          <div className="flex items-center gap-2 rounded-lg bg-black/25 px-2.5 py-2">
-                            <Users className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
-                            <div className="min-w-0">
-                              <p className="text-[10px] text-brand-cream/60">
-                                {lang === 'ru' ? 'Гостей' : lang === 'en' ? 'Guests' : 'Mehmonlar'}
-                              </p>
-                              <p className="font-mono font-bold text-white">
-                                {occ.guestsCount} {roomsUi.guests}
-                              </p>
+                        <>
+                          {(occ.guestName || occ.guestPhone) && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-gold/25 bg-black/30 px-3 py-2 text-xs">
+                              {occ.guestName && (
+                                <span className="truncate font-semibold text-white">👤 {occ.guestName}</span>
+                              )}
+                              {occ.guestPhone && (
+                                <a
+                                  href={`tel:${occ.guestPhone.replace(/\s/g, '')}`}
+                                  className="font-mono font-semibold text-brand-gold-light hover:underline"
+                                >
+                                  📞 {occ.guestPhone}
+                                </a>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-2.5 text-xs">
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="flex items-center gap-2 rounded-lg bg-black/25 px-2.5 py-2">
+                                <Users className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                                <div className="min-w-0">
+                                  <p className="text-[10px] text-brand-cream/60">
+                                    {lang === 'ru' ? 'Гостей' : lang === 'en' ? 'Guests' : 'Mehmonlar'}
+                                  </p>
+                                  <p className="font-mono font-bold text-white">
+                                    {occ.guestsCount} {roomsUi.guests}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 rounded-lg bg-black/25 px-2.5 py-2">
+                                <UtensilsCrossed className="h-4 w-4 shrink-0 text-brand-gold-light" aria-hidden="true" />
+                                <div className="min-w-0">
+                                  <p className="text-[10px] text-brand-cream/60">
+                                    {lang === 'ru' ? 'Заказано' : lang === 'en' ? 'Ordered' : 'Buyurtma'}
+                                  </p>
+                                  <p className="font-mono font-bold text-brand-gold-light">
+                                    {occ.dishesCount}{' '}
+                                    {lang === 'ru' ? 'блюд' : lang === 'en' ? 'dishes' : 'ta taom'}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between rounded-lg border border-brand-gold/25 bg-black/30 px-3 py-2">
+                              <span className="text-[11px] font-semibold text-brand-cream/75">
+                                {lang === 'ru' ? 'Итого по комнате:' : lang === 'en' ? 'Room bill:' : 'Xona hisobi:'}
+                              </span>
+                              <span className="font-mono text-sm font-extrabold text-brand-gold-light">
+                                {formatPrice(occ.grandTotal)}
+                              </span>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2 rounded-lg bg-black/25 px-2.5 py-2">
-                            <UtensilsCrossed className="h-4 w-4 shrink-0 text-brand-gold-light" aria-hidden="true" />
-                            <div className="min-w-0">
-                              <p className="text-[10px] text-brand-cream/60">
-                                {lang === 'ru' ? 'Заказано' : lang === 'en' ? 'Ordered' : 'Buyurtma'}
-                              </p>
-                              <p className="font-mono font-bold text-brand-gold-light">
-                                {occ.dishesCount}{' '}
-                                {lang === 'ru' ? 'блюд' : lang === 'en' ? 'dishes' : 'ta taom'}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
+
+                          <TableBillPanel
+                            reservation={{
+                              id: room.id,
+                              name: occ.guestName || name,
+                              phone: occ.guestPhone || '',
+                              room_name: name,
+                              billItems: occ.billItems,
+                              roomHours: occ.roomHours,
+                              includeService: occ.includeService,
+                              paid: occ.paid,
+                              payMethod: occ.payMethod,
+                              orderNumber: occ.orderNumber,
+                              paidAt: occ.paidAt,
+                            }}
+                            allDishes={[
+                              ...customDishes,
+                              ...menuItems.filter((d) => !hiddenDishIds.includes(d.id)),
+                            ]}
+                            rooms={rooms}
+                            onUpdateReservation={updateRoomBill}
+                            onCheckoutTable={handleCheckoutRoom}
+                          />
+                        </>
                       )}
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => (isFree ? toggleRoomStatus(room.id) : setReleaseRoomTarget(room))}
+                      onClick={() => (isFree ? openBookRoomModal(room) : setReleaseRoomTarget(room))}
                       className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold transition-all ${isFree
                         ? 'border border-red-400/40 bg-red-500/15 text-red-200 hover:bg-red-500/30'
                         : 'btn-gold py-2.5 text-xs'
@@ -984,6 +1220,52 @@ export default function AdminPage() {
           </div>
         )}
       </main>
+
+      {/* Mobile bottom tab bar for 1-thumb Admin Panel navigation on phones */}
+      <nav
+        aria-label="Mobile admin navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#0c2b18]/95 px-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-8px_28px_rgba(0,0,0,0.45)] backdrop-blur-xl md:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-6 gap-0.5">
+          {tabs.map(({ id, label, icon: Icon }) => {
+            const active = activeTab === id;
+            const shortLabel = label.split(' ')[0];
+            const badgeCount =
+              id === 'reservations'
+                ? reservations.length
+                : id === 'rooms'
+                  ? bookedRooms.length
+                  : 0;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[9px] font-semibold transition-all active:scale-95 ${
+                  active ? 'bg-brand-gold/25 text-brand-gold-light' : 'text-brand-cream/70 hover:text-white'
+                }`}
+              >
+                <span className="relative">
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {badgeCount > 0 && (
+                    <span
+                      className={`absolute -right-2 -top-1.5 inline-flex h-3.5 min-w-[0.9rem] items-center justify-center rounded-full px-0.5 text-[8px] font-bold text-white ${
+                        id === 'rooms' ? 'bg-red-500' : 'bg-brand-gold'
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
+                </span>
+                <span className="max-w-full truncate px-0.5">{shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       <AddDishModal
         isOpen={addDishOpen}
@@ -1063,11 +1345,11 @@ export default function AdminPage() {
                 {releaseRoomTarget.bookedUntil ? ` · 🕒 ${releaseRoomTarget.bookedUntil}` : ''}
               </p>
 
-              {occ.matchedRes && (
-                <div className="mt-3 rounded-xl border border-white/15 bg-black/25 px-3.5 py-2 text-xs">
-                  <span className="font-semibold text-white">{occ.matchedRes.name}</span>
-                  {occ.matchedRes.phone && (
-                    <span className="ml-2 font-mono text-brand-gold-light">{occ.matchedRes.phone}</span>
+              {(occ.guestName || occ.guestPhone) && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/25 px-3.5 py-2 text-xs">
+                  {occ.guestName && <span className="font-semibold text-white">👤 {occ.guestName}</span>}
+                  {occ.guestPhone && (
+                    <span className="font-mono text-brand-gold-light">📞 {occ.guestPhone}</span>
                   )}
                 </div>
               )}
@@ -1136,15 +1418,58 @@ export default function AdminPage() {
                     </ul>
                     <div className="mt-2.5 flex items-center justify-between border-t border-white/15 pt-2 text-xs font-bold">
                       <span className="text-brand-cream/80">
-                        {lang === 'ru' ? 'Итого по блюдам:' : lang === 'en' ? 'Dishes total:' : 'Taomlar jami:'}
+                        {lang === 'ru' ? 'Итого по комнате:' : lang === 'en' ? 'Room total:' : 'Jami hisob:'}
                       </span>
                       <span className="font-mono text-sm text-brand-gold-light">
-                        {formatPrice(occ.dishesTotal)}
+                        {formatPrice(occ.grandTotal)}
                       </span>
                     </div>
                   </>
                 )}
               </div>
+
+              {/* Quick print receipt right before freeing the room */}
+              {occ.grandTotal > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const receiptItems = [...occ.billItems];
+                    if (occ.roomHours > 0) {
+                      receiptItems.push({
+                        id: `room-fee-${releaseRoomTarget.id}`,
+                        name: `${roomNameText} (${occ.roomHours} ${lang === 'ru' ? 'ч.' : lang === 'en' ? 'hr' : 'soat'})`,
+                        price: releaseRoomTarget.pricePerHour,
+                        qty: occ.roomHours,
+                      });
+                    }
+                    handleCheckoutRoom({
+                      reservation: {
+                        id: releaseRoomTarget.id,
+                        name: occ.matchedRes?.name || roomNameText,
+                        room_name: roomNameText,
+                        orderNumber: occ.orderNumber,
+                        paidAt: occ.paidAt,
+                      },
+                      items: receiptItems,
+                      subtotal: occ.dishesTotal + occ.roomFee,
+                      serviceFee: occ.serviceFee,
+                      total: occ.grandTotal,
+                      method: occ.payMethod,
+                      paymentLabel: occ.payMethod.toUpperCase(),
+                      alreadyPaid: occ.paid,
+                    });
+                    setReleaseRoomTarget(null);
+                  }}
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/20 py-2.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/30"
+                >
+                  <Receipt className="h-4 w-4" aria-hidden="true" />
+                  {lang === 'ru'
+                    ? 'Выдать чек с QR-кодом'
+                    : lang === 'en'
+                      ? 'Print QR Receipt'
+                      : 'QR-kodli chek chiqarish'}
+                </button>
+              )}
 
               {/* Confirm / Cancel buttons */}
               <div className="mt-5 grid grid-cols-2 gap-3">
@@ -1167,6 +1492,117 @@ export default function AdminPage() {
                   {lang === 'ru' ? 'Да, освободить' : lang === 'en' ? 'Yes, Free Room' : 'Ha, boʻshatish'}
                 </button>
               </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Book room modal (captures guest name, phone number, guest count & time) */}
+      {bookRoomTarget && (() => {
+        const roomTitle = bookRoomTarget.names[lang] ?? bookRoomTarget.names.en;
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+            onClick={() => setBookRoomTarget(null)}
+          >
+            <div
+              className="relative max-h-[90dvh] w-full max-w-md animate-zoom-in overflow-y-auto rounded-[1.75rem] border border-white/25 bg-[#0f3d21]/95 p-5 text-brand-cream shadow-2xl backdrop-blur-2xl sm:p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setBookRoomTarget(null)}
+                aria-label="Close"
+                className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-brand-cream hover:bg-white/20"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-brand-gold/15 px-3 py-1 text-[11px] font-bold text-brand-gold-light">
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                {lang === 'ru'
+                  ? 'Бронирование комнаты'
+                  : lang === 'en'
+                    ? 'Book VIP Room'
+                    : 'Xonani bron qilish'}
+              </span>
+
+              <h3 className="mt-3 font-serif text-2xl font-bold text-white">{roomTitle}</h3>
+              <p className="mt-0.5 text-xs text-brand-gold-light">
+                {formatPrice(bookRoomTarget.pricePerHour)} {roomsUi.perHour} · {bookRoomTarget.capacity} {roomsUi.guests}
+              </p>
+
+              <form onSubmit={handleConfirmBookRoom} className="mt-5 space-y-3.5">
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-brand-cream/85">
+                    {lang === 'ru' ? 'Имя гостя *' : lang === 'en' ? 'Guest name *' : 'Mehmon ismi *'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    autoFocus
+                    value={bookGuestName}
+                    onChange={(e) => setBookGuestName(e.target.value)}
+                    placeholder={lang === 'ru' ? 'Например, Азизбек' : lang === 'en' ? 'e.g. Azizbek' : 'Masalan, Azizbek'}
+                    className="h-11 w-full rounded-xl border border-white/25 bg-white/10 px-4 text-sm text-white placeholder:text-brand-cream/45 focus:border-brand-gold-light focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-brand-cream/85">
+                    {lang === 'ru' ? 'Номер телефона *' : lang === 'en' ? 'Phone number *' : 'Telefon raqami *'}
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={bookGuestPhone}
+                    onChange={(e) => setBookGuestPhone(e.target.value)}
+                    placeholder="+998 90 123 45 67"
+                    className="h-11 w-full rounded-xl border border-white/25 bg-white/10 px-4 font-mono text-sm text-white placeholder:text-brand-cream/45 focus:border-brand-gold-light focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-brand-cream/85">
+                      {lang === 'ru' ? 'Кол-во гостей' : lang === 'en' ? 'Guests' : 'Mehmonlar soni'}
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="40"
+                      value={bookGuestsCount}
+                      onChange={(e) => setBookGuestsCount(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-white/25 bg-white/10 px-4 font-mono text-sm text-white focus:border-brand-gold-light focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold text-brand-cream/85">
+                      {lang === 'ru' ? 'Занята до' : lang === 'en' ? 'Booked until' : 'Qachongacha band'}
+                    </label>
+                    <input
+                      type="time"
+                      value={bookUntilTime}
+                      onChange={(e) => setBookUntilTime(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-white/25 bg-white/10 px-4 font-mono text-sm text-white focus:border-brand-gold-light focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setBookRoomTarget(null)}
+                    className="rounded-full border border-white/25 bg-white/10 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                  >
+                    {lang === 'ru' ? 'Отмена' : lang === 'en' ? 'Cancel' : 'Bekor qilish'}
+                  </button>
+                  <button type="submit" className="btn-gold py-2.5 text-xs">
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    {ui.makeBooked}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         );

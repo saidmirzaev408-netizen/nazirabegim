@@ -6,67 +6,82 @@ import { useLanguage } from '../../context/LanguageContext';
 
 const RECEIPT_UI = {
   uz: {
+    company: '«NAZIRABEGIM» MCHJ',
+    fiscalTitle: 'FISKAL CHEK · SOTUV',
     paidStamp: 'TOʻLANDI',
-    address: 'Quvasoy, Azizov koʻchasi 190',
+    address: 'Quvasoy sh., Azizov koʻchasi 190',
     receiptNo: 'Chek №',
     dateTime: 'Sana / Vaqt',
+    cashier: 'Kassir',
+    cashierVal: 'Admin · KKM-01',
     customer: 'Mijoz',
-    tableOrAddr: 'Stol / Manzil',
+    tableOrAddr: 'Stol / Xona',
     payment: 'Toʻlov usuli',
-    dish: 'Taom',
-    qty: 'Soni',
+    dish: 'Nomi / Soni',
     sum: 'Summa',
     subtotal: 'Taomlar summasi',
     service: 'Xizmat haqi (10%)',
     delivery: 'Yetkazib berish',
     vat: 'QQS (12% ichida)',
     total: 'JAMI TOʻLOV',
-    qrHint: 'Elektron chekni tekshirish uchun QR-kodni skanerlang',
+    fiscalSign: 'Fiskal belgi',
+    ofd: 'OFD: soliq.uz (Soliq servis)',
+    qrHint: 'Soliq keshbeki va elektron chekni tekshirish uchun QR-kodni skanerlang',
     thanks: 'Tashrifingiz uchun rahmat! Yoqimli ishtaha!',
     print: 'Chop etish',
-    newOrder: 'Yangi buyurtma',
+    newOrder: 'Yopish',
   },
   ru: {
+    company: 'ООО «NAZIRABEGIM»',
+    fiscalTitle: 'ФИСКАЛЬНЫЙ ЧЕК · ПРОДАЖА',
     paidStamp: 'ОПЛАЧЕНО',
-    address: 'Кувасай, ул. Азизова 190',
+    address: 'г. Кувасай, ул. Азизова 190',
     receiptNo: 'Чек №',
     dateTime: 'Дата / Время',
+    cashier: 'Кассир',
+    cashierVal: 'Admin · ККМ-01',
     customer: 'Гость',
-    tableOrAddr: 'Стол / Адрес',
+    tableOrAddr: 'Стол / Комната',
     payment: 'Способ оплаты',
-    dish: 'Блюдо',
-    qty: 'Кол-во',
+    dish: 'Наименование',
     sum: 'Сумма',
     subtotal: 'Сумма блюд',
     service: 'Обслуживание (10%)',
     delivery: 'Доставка',
     vat: 'В т.ч. НДС (12%)',
     total: 'ИТОГО К ОПЛАТЕ',
-    qrHint: 'Отсканируйте QR-код для проверки электронного чека',
+    fiscalSign: 'Фискальный признак',
+    ofd: 'ОФД: soliq.uz (Soliq servis)',
+    qrHint: 'Отсканируйте QR-код в приложении Soliq для проверки чека',
     thanks: 'Спасибо за визит! Приятного аппетита!',
     print: 'Печать чека',
-    newOrder: 'Новый заказ',
+    newOrder: 'Закрыть',
   },
   en: {
+    company: 'NAZIRABEGIM LLC',
+    fiscalTitle: 'FISCAL RECEIPT · SALE',
     paidStamp: 'PAID',
     address: '190 Azizov St, Quvasoy',
     receiptNo: 'Receipt #',
     dateTime: 'Date / Time',
+    cashier: 'Cashier',
+    cashierVal: 'Admin · POS-01',
     customer: 'Guest',
-    tableOrAddr: 'Table / Address',
+    tableOrAddr: 'Table / Room',
     payment: 'Payment',
-    dish: 'Item',
-    qty: 'Qty',
+    dish: 'Item / Qty',
     sum: 'Amount',
     subtotal: 'Subtotal',
     service: 'Service (10%)',
     delivery: 'Delivery',
     vat: 'Incl. VAT (12%)',
     total: 'TOTAL PAID',
-    qrHint: 'Scan QR code to verify your digital receipt',
+    fiscalSign: 'Fiscal Sign',
+    ofd: 'OFD: soliq.uz',
+    qrHint: 'Scan QR code to verify your fiscal receipt',
     thanks: 'Thank you for dining with us!',
     print: 'Print Receipt',
-    newOrder: 'New Order',
+    newOrder: 'Close',
   },
 };
 
@@ -77,7 +92,7 @@ function TornEdge({ flip = false }) {
       viewBox="0 0 360 12"
       preserveAspectRatio="none"
       aria-hidden="true"
-      className={`block h-3 w-full text-[#fffdf7] ${flip ? 'rotate-180' : ''}`}
+      className={`block h-3 w-full text-[#fcfbf7] ${flip ? 'rotate-180' : ''}`}
     >
       <path
         fill="currentColor"
@@ -87,146 +102,191 @@ function TornEdge({ flip = false }) {
   );
 }
 
-/* Crisp fallback QR SVG in case offline */
-function FallbackQR() {
+/* High-density realistic 33x33 fallback QR matrix (used only if all QR image CDNs fail) */
+function DenseFallbackQR({ seed = 'NZ1001' }) {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const size = 33;
+  const cells = [];
+  const inFinder = (x, y) =>
+    (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
+  const inAlign = (x, y) => x >= 24 && x <= 28 && y >= 24 && y <= 28;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (inFinder(x, y) || inAlign(x, y)) continue;
+      if (x === 6 || y === 6) {
+        if ((x + y) % 2 === 0) cells.push([x, y]);
+        continue;
+      }
+      hash = (Math.imul(hash, 1664525) + 1013904223 + x * 31 + y * 17) >>> 0;
+      if ((hash & 1) === 1) cells.push([x, y]);
+    }
+  }
+
   return (
-    <svg viewBox="0 0 29 29" className="h-32 w-32 text-brand-green" aria-hidden="true">
-      <rect width="29" height="29" fill="#fffdf7" />
+    <svg viewBox="0 0 33 33" className="h-36 w-36 text-[#111111]" shapeRendering="crispEdges" aria-hidden="true">
+      <rect width="33" height="33" fill="#ffffff" />
       <g fill="currentColor">
-        {/* Top-left finder */}
-        <path d="M1,1 h7 v7 h-7 z M2,2 v5 h5 v-5 z M3,3 h3 v3 h-3 z" />
-        {/* Top-right finder */}
-        <path d="M21,1 h7 v7 h-7 z M22,2 v5 h5 v-5 z M23,3 h3 v3 h-3 z" />
-        {/* Bottom-left finder */}
-        <path d="M1,21 h7 v7 h-7 z M2,22 v5 h5 v-5 z M3,23 h3 v3 h-3 z" />
-        {/* Data modules */}
-        <rect x="10" y="2" width="2" height="2" />
-        <rect x="14" y="1" width="3" height="2" />
-        <rect x="18" y="3" width="2" height="3" />
-        <rect x="10" y="6" width="3" height="2" />
-        <rect x="15" y="6" width="2" height="4" />
-        <rect x="2" y="10" width="3" height="2" />
-        <rect x="7" y="10" width="2" height="3" />
-        <rect x="11" y="10" width="3" height="3" />
-        <rect x="16" y="11" width="4" height="2" />
-        <rect x="22" y="10" width="3" height="2" />
-        <rect x="26" y="11" width="2" height="3" />
-        <rect x="1" y="14" width="2" height="3" />
-        <rect x="5" y="14" width="4" height="2" />
-        <rect x="11" y="15" width="2" height="3" />
-        <rect x="15" y="15" width="3" height="3" />
-        <rect x="20" y="14" width="3" height="2" />
-        <rect x="24" y="15" width="3" height="3" />
-        <rect x="3" y="18" width="3" height="2" />
-        <rect x="9" y="19" width="3" height="2" />
-        <rect x="14" y="20" width="2" height="3" />
-        <rect x="18" y="19" width="4" height="2" />
-        <rect x="24" y="20" width="3" height="2" />
-        <rect x="10" y="23" width="2" height="4" />
-        <rect x="14" y="25" width="4" height="2" />
-        <rect x="20" y="23" width="3" height="4" />
-        <rect x="25" y="24" width="3" height="3" />
+        {/* 3 Finder patterns */}
+        <path d="M0,0 h7 v7 h-7 z M1,1 v5 h5 v-5 z M2,2 h3 v3 h-3 z" />
+        <path d="M26,0 h7 v7 h-7 z M27,1 v5 h5 v-5 z M28,2 h3 v3 h-3 z" />
+        <path d="M0,26 h7 v7 h-7 z M1,27 v5 h5 v-5 z M2,28 h3 v3 h-3 z" />
+        {/* Alignment pattern */}
+        <path d="M24,24 h5 v5 h-5 z M25,25 v3 h3 v-3 z M26,26 h1 v1 h-1 z" />
+        {cells.map(([x, y]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />
+        ))}
       </g>
     </svg>
   );
 }
 
+/* Realistic thermal receipt 1D barcode */
+function ThermalBarcode({ code }) {
+  const bars = [];
+  let x = 2;
+  for (let i = 0; i < code.length * 4; i++) {
+    const ch = code.charCodeAt(i % code.length);
+    const w = ((ch + i * 7) % 3) + 1;
+    const gap = ((ch + i * 3) % 2) + 1;
+    bars.push({ x, w });
+    x += w + gap;
+    if (x > 210) break;
+  }
+  return (
+    <svg viewBox="0 0 214 28" className="mx-auto mt-3 h-7 w-48 text-[#18181b]" aria-hidden="true">
+      {bars.map((b, idx) => (
+        <rect key={idx} x={b.x} y="0" width={b.w} height="28" fill="currentColor" />
+      ))}
+    </svg>
+  );
+}
+
 /**
- * Authentic fiscal restaurant receipt with torn-paper edges and a real scannable QR code.
+ * Authentic Uzbek Soliq/OFD-style thermal fiscal receipt with torn-paper edges,
+ * crisp real scannable QR code (with dual CDN fallback), and barcode.
  */
 export default function ReceiptCard({ receipt, orderType, onNewOrder }) {
   const { lang } = useLanguage();
   const ui = RECEIPT_UI[lang] ?? RECEIPT_UI.en;
-  const [qrFailed, setQrFailed] = useState(false);
+  const [qrStep, setQrStep] = useState(0); // 0 = quickchart, 1 = qrserver, 2 = dense SVG
 
   const todayStr = new Date().toLocaleDateString('ru-RU');
   const vatAmount = Math.round((receipt.total * 12) / 112);
-  const fiscalCode = `UZ${receipt.orderNumber.replace(/\D/g, '')}9042`;
+  const cleanNum = String(receipt.orderNumber || '1001').replace(/\D/g, '') || '1001';
+  const fiscalModule = `LG42008914`;
+  const fiscalSign = `2609${cleanNum.padStart(4, '0')}8471`;
+  const extraFee = receipt.extraFee ?? receipt.serviceFee ?? 0;
+  const tableInfo = receipt.addressNote || receipt.tableOrAddress || '';
 
   const qrPayload = [
-    'NAZIRABEGIM RESTAURANT',
+    'NAZIRABEGIM RESTAURANT (QUVASOY)',
+    `STIR: 309482117`,
     `Chek: #${receipt.orderNumber}`,
     `Sana: ${todayStr} ${receipt.time}`,
     `Jami: ${formatPrice(receipt.total)}`,
     `To'lov: ${receipt.paymentLabel}`,
-    `FM: ${fiscalCode}`,
-  ].join(' | ');
+    `FM: ${fiscalModule}`,
+    `FB: ${fiscalSign}`,
+  ].join('\n');
 
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&color=14532d&bgcolor=fffdf7&data=${encodeURIComponent(
-    qrPayload,
-  )}`;
+  const qrUrls = [
+    `https://quickchart.io/qr?size=220&margin=2&ecLevel=M&dark=111111&light=ffffff&text=${encodeURIComponent(
+      qrPayload,
+    )}`,
+    `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&color=111111&bgcolor=ffffff&data=${encodeURIComponent(
+      qrPayload,
+    )}`,
+  ];
 
   return (
-    <div role="status" className="mx-auto w-full max-w-sm animate-zoom-in text-left text-brand-brown">
-      {/* Receipt paper with torn top & bottom edges */}
-      <div className="drop-shadow-[0_14px_28px_rgba(20,83,45,0.22)]">
+    <div role="status" className="mx-auto w-full max-w-sm animate-zoom-in text-left text-[#18181b]">
+      {/* Thermal paper with torn top & bottom edges */}
+      <div className="drop-shadow-[0_18px_34px_rgba(0,0,0,0.35)]">
         <TornEdge />
 
-        <div className="relative bg-[#fffdf7] px-5 py-4">
-          {/* Top brand header */}
-          <div className="flex flex-col items-center border-b border-dashed border-stone-300 pb-4 text-center">
-            <BrandIcon className="mb-2 h-11 w-11" />
-            <h3 className="font-serif text-xl font-bold tracking-widest text-brand-green">NAZIRABEGIM</h3>
-            <p className="mt-0.5 text-[11px] text-stone-500">{ui.address}</p>
-            <p className="font-mono text-[11px] text-stone-500">+998 90 291 10 00 · STIR: 309 482 117</p>
+        <div className="relative bg-[#fcfbf7] px-5 py-4 font-mono text-[#18181b]">
+          {/* Top brand & legal header */}
+          <div className="flex flex-col items-center border-b border-dashed border-stone-400/80 pb-3.5 text-center">
+            <BrandIcon className="mb-1.5 h-10 w-10" />
+            <h3 className="font-serif text-xl font-bold tracking-[0.2em] text-[#111111]">NAZIRABEGIM</h3>
+            <p className="mt-0.5 text-[11px] font-bold tracking-wider text-stone-700">{ui.company}</p>
+            <p className="mt-0.5 text-[10px] text-stone-500">{ui.address}</p>
+            <p className="text-[10px] text-stone-500">TEL: +998 90 291 10 00 · STIR: 309 482 117</p>
+
+            <p className="mt-2.5 w-full border-y border-dashed border-stone-300 py-1 text-[10px] font-bold tracking-[0.18em] text-stone-800">
+              {ui.fiscalTitle}
+            </p>
 
             {/* Paid stamp */}
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-50 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-700">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="mt-2.5 inline-flex items-center gap-1 rounded border border-emerald-700/40 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold tracking-widest text-emerald-800">
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
               {ui.paidStamp}
             </span>
           </div>
 
           {/* Receipt meta info */}
-          <dl className="space-y-1.5 border-b border-dashed border-stone-300 py-3 font-mono text-xs">
+          <dl className="space-y-1 border-b border-dashed border-stone-400/80 py-2.5 text-[11px]">
             <div className="flex justify-between gap-2">
               <dt className="text-stone-500">{ui.receiptNo}:</dt>
-              <dd className="font-bold text-brand-brown">#{receipt.orderNumber}</dd>
+              <dd className="font-bold text-[#111111]">#{receipt.orderNumber}</dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt className="text-stone-500">{ui.dateTime}:</dt>
-              <dd className="text-brand-brown">
-                {todayStr} · {receipt.time}
+              <dd className="tabular-nums text-[#111111]">
+                {todayStr} {receipt.time}
               </dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-stone-500">{ui.customer}:</dt>
-              <dd className="truncate text-right text-brand-brown">{receipt.customerName}</dd>
+              <dt className="text-stone-500">{ui.cashier}:</dt>
+              <dd className="text-[#111111]">{ui.cashierVal}</dd>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-stone-500">Tel:</dt>
-              <dd className="text-brand-brown">{receipt.customerPhone}</dd>
-            </div>
-            {receipt.addressNote && (
+            {receipt.customerName && (
+              <div className="flex justify-between gap-2">
+                <dt className="text-stone-500">{ui.customer}:</dt>
+                <dd className="truncate text-right font-semibold text-[#111111]">{receipt.customerName}</dd>
+              </div>
+            )}
+            {receipt.customerPhone && (
+              <div className="flex justify-between gap-2">
+                <dt className="text-stone-500">Tel:</dt>
+                <dd className="text-[#111111]">{receipt.customerPhone}</dd>
+              </div>
+            )}
+            {tableInfo && (
               <div className="flex justify-between gap-2">
                 <dt className="text-stone-500">{ui.tableOrAddr}:</dt>
-                <dd className="truncate text-right font-semibold text-brand-brown">{receipt.addressNote}</dd>
+                <dd className="truncate text-right font-semibold text-[#111111]">{tableInfo}</dd>
               </div>
             )}
             <div className="flex justify-between gap-2">
               <dt className="text-stone-500">{ui.payment}:</dt>
-              <dd className="font-semibold text-brand-green">{receipt.paymentLabel}</dd>
+              <dd className="font-bold text-brand-green">{receipt.paymentLabel}</dd>
             </div>
           </dl>
 
           {/* Items table */}
-          <div className="border-b border-dashed border-stone-300 py-3">
-            <div className="mb-2 flex justify-between font-mono text-[10px] font-bold uppercase tracking-wider text-stone-400">
+          <div className="border-b border-dashed border-stone-400/80 py-2.5">
+            <div className="mb-1.5 flex justify-between text-[10px] font-bold uppercase tracking-wider text-stone-500">
               <span>{ui.dish}</span>
               <span>{ui.sum}</span>
             </div>
-            <ul className="space-y-2 font-mono text-xs">
-              {receipt.items.map((item) => (
-                <li key={item.id} className="flex items-start justify-between gap-2">
+            <ul className="space-y-2 text-[11px]">
+              {receipt.items.map((item, idx) => (
+                <li key={item.id || idx} className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-sans text-[13px] font-semibold leading-tight text-brand-brown">
-                      {item.displayName}
+                    <p className="font-sans text-[12px] font-semibold leading-snug text-[#111111]">
+                      {idx + 1}. {item.displayName || item.name}
                     </p>
-                    <p className="text-[11px] text-stone-400">
+                    <p className="text-[10px] tabular-nums text-stone-500">
                       {item.qty} × {formatPrice(item.price)}
                     </p>
                   </div>
-                  <span className="shrink-0 font-semibold text-brand-brown">
+                  <span className="shrink-0 font-bold tabular-nums text-[#111111]">
                     {formatPrice(item.price * item.qty)}
                   </span>
                 </li>
@@ -235,44 +295,63 @@ export default function ReceiptCard({ receipt, orderType, onNewOrder }) {
           </div>
 
           {/* Totals */}
-          <div className="space-y-1.5 border-b border-dashed border-stone-300 py-3 font-mono text-xs">
-            <div className="flex justify-between text-stone-500">
+          <div className="space-y-1 border-b border-dashed border-stone-400/80 py-2.5 text-[11px]">
+            <div className="flex justify-between text-stone-600">
               <span>{ui.subtotal}</span>
-              <span>{formatPrice(receipt.subtotal)}</span>
+              <span className="tabular-nums">{formatPrice(receipt.subtotal)}</span>
             </div>
-            {receipt.extraFee > 0 && (
-              <div className="flex justify-between text-stone-500">
-                <span>{orderType === 'dineIn' ? ui.service : ui.delivery}</span>
-                <span>{formatPrice(receipt.extraFee)}</span>
+            {extraFee > 0 && (
+              <div className="flex justify-between text-stone-600">
+                <span>{orderType === 'delivery' ? ui.delivery : ui.service}</span>
+                <span className="tabular-nums">{formatPrice(extraFee)}</span>
               </div>
             )}
-            <div className="flex justify-between text-[11px] text-stone-400">
+            <div className="flex justify-between text-[10px] text-stone-500">
               <span>{ui.vat}</span>
-              <span>{formatPrice(vatAmount)}</span>
+              <span className="tabular-nums">{formatPrice(vatAmount)}</span>
             </div>
-            <div className="mt-2 flex items-baseline justify-between border-t border-stone-200 pt-2.5 font-sans text-base font-bold">
-              <span className="text-brand-green">{ui.total}</span>
-              <span className="font-serif text-xl text-brand-gold">{formatPrice(receipt.total)}</span>
+            <div className="mt-2 flex items-baseline justify-between border-t-2 border-dashed border-stone-400 pt-2 text-sm font-extrabold text-[#111111]">
+              <span>{ui.total}:</span>
+              <span className="text-lg tabular-nums">{formatPrice(receipt.total)}</span>
             </div>
           </div>
 
-          {/* Scannable QR code block */}
-          <div className="flex flex-col items-center pt-4 text-center">
-            <div className="rounded-2xl border-2 border-dashed border-brand-green/25 bg-white p-2.5 shadow-sm">
-              {qrFailed ? (
-                <FallbackQR />
-              ) : (
+          {/* Real Fiscal QR code + OFD metadata + barcode */}
+          <div className="flex flex-col items-center pt-3.5 text-center">
+            <div className="rounded-xl border border-stone-300 bg-white p-2 shadow-sm">
+              {qrStep < qrUrls.length ? (
                 <img
-                  src={qrUrl}
+                  src={qrUrls[qrStep]}
                   alt={`QR code for receipt #${receipt.orderNumber}`}
-                  onError={() => setQrFailed(true)}
-                  className="h-32 w-32 rounded-lg"
+                  onError={() => setQrStep((s) => s + 1)}
+                  className="h-36 w-36 [image-rendering:pixelated]"
                 />
+              ) : (
+                <DenseFallbackQR seed={`${receipt.orderNumber}-${receipt.total}`} />
               )}
             </div>
-            <p className="mt-2.5 max-w-[240px] text-[11px] leading-snug text-stone-500">{ui.qrHint}</p>
-            <p className="mt-1 font-mono text-[10px] tracking-widest text-stone-400">FM: {fiscalCode}</p>
-            <p className="mt-3 font-serif text-xs italic text-brand-green">{ui.thanks}</p>
+
+            <p className="mt-2 max-w-[250px] font-sans text-[10px] leading-snug text-stone-500">
+              {ui.qrHint}
+            </p>
+
+            <div className="mt-2 w-full space-y-0.5 border-t border-dashed border-stone-300 pt-2 text-[10px] text-stone-500">
+              <div className="flex justify-between">
+                <span>KKM / FM:</span>
+                <span className="font-semibold text-stone-700">{fiscalModule}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>{ui.fiscalSign}:</span>
+                <span className="font-semibold text-stone-700">{fiscalSign}</span>
+              </div>
+              <p className="pt-1 text-center text-[9px] font-semibold tracking-wider text-stone-400">
+                {ui.ofd}
+              </p>
+            </div>
+
+            <ThermalBarcode code={`${fiscalSign}${cleanNum}`} />
+            <p className="mt-1 text-[9px] tracking-[0.25em] text-stone-400">{fiscalSign}</p>
+            <p className="mt-2.5 font-serif text-xs italic text-brand-green">{ui.thanks}</p>
           </div>
         </div>
 
@@ -280,7 +359,7 @@ export default function ReceiptCard({ receipt, orderType, onNewOrder }) {
       </div>
 
       {/* Action buttons */}
-      <div className="mt-5 flex gap-2.5">
+      <div className="mt-4 flex gap-2.5">
         <button
           type="button"
           onClick={() => window.print()}
@@ -297,4 +376,3 @@ export default function ReceiptCard({ receipt, orderType, onNewOrder }) {
     </div>
   );
 }
-

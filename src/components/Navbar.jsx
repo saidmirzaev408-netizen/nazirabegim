@@ -235,7 +235,32 @@ export default function Navbar() {
         className={`absolute inset-x-0 top-16 h-[calc(100dvh-4rem)] overflow-y-auto bg-brand-cream-light bg-suzani transition-all duration-300 sm:top-20 sm:h-[calc(100dvh-5rem)] xl:hidden ${isOpen ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-4 opacity-0'
           }`}
       >
-        <ul className="mx-auto flex max-w-lg flex-col gap-1 px-6 py-6">
+        <ul className="mx-auto flex max-w-lg flex-col gap-1 px-6 py-5">
+          {/* Quick Login / Account action right at the top of mobile menu */}
+          <li className="mb-3">
+            {user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  closeMenu();
+                }}
+                className="inline-flex w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-full border border-brand-green/25 bg-white py-3 text-sm font-semibold text-brand-green shadow-sm active:scale-95"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                {t.nav.logout} ({user.name.split(' ')[0]})
+              </button>
+            ) : (
+              <a
+                href="/login"
+                onClick={closeMenu}
+                className="btn-green w-full py-3.5 text-base shadow-md"
+              >
+                <LogIn className="h-5 w-5 text-brand-gold-light" aria-hidden="true" />
+                {t.nav.loginRegister}
+              </a>
+            )}
+          </li>
           {NAV_LINKS.map(({ id }) => (
             <li key={id}>
               <a
