@@ -5,7 +5,7 @@ import LanguageSwitcher from './ui/LanguageSwitcher';
 import useScrollSpy from '../hooks/useScrollSpy';
 import useLockBodyScroll from '../hooks/useLockBodyScroll';
 import { NAV_LINKS } from '../data/siteData';
-import { Link } from '../router';
+import { navigate } from '../router';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useCart } from '../context/CartContext';
@@ -194,16 +194,17 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <Link
-              to="/login"
-              className={`hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold backdrop-blur-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold sm:inline-flex ${solid
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className={`hidden h-10 shrink-0 cursor-pointer touch-manipulation items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-semibold backdrop-blur-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold active:scale-95 sm:inline-flex ${solid
                   ? 'border border-white/70 bg-white/55 text-brand-green shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] hover:bg-white/80'
                   : 'border border-white/25 bg-white/10 text-brand-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] hover:bg-white/20'
                 }`}
             >
               <LogIn className="h-4 w-4" aria-hidden="true" />
               {t.nav.login}
-            </Link>
+            </button>
           )}
 
           {/* Primary Gold CTA */}
@@ -279,14 +280,17 @@ export default function Navbar() {
                 {t.nav.logout} ({user.name.split(' ')[0]})
               </button>
             ) : (
-              <Link
-                to="/login"
-                onClick={closeMenu}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-brand-green/25 bg-white py-3.5 text-base font-semibold text-brand-green"
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  navigate('/login');
+                }}
+                className="inline-flex w-full cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-full border border-brand-green/25 bg-white py-3.5 text-base font-semibold text-brand-green active:scale-95"
               >
                 <LogIn className="h-5 w-5" aria-hidden="true" />
                 {t.nav.loginRegister}
-              </Link>
+              </button>
             )}
           </li>
         </ul>
