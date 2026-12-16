@@ -190,6 +190,7 @@ export default function AdminPage() {
   const [customDishes, setCustomDishes] = useState(() => readStorage(CUSTOM_DISHES_KEY, []));
   const [hiddenDishIds, setHiddenDishIds] = useState(() => readStorage(HIDDEN_DISHES_KEY, []));
   const [menuCatFilter, setMenuCatFilter] = useState('all');
+  const [roomStatusFilter, setRoomStatusFilter] = useState('all'); // 'all' | 'booked' | 'available'
   const [rooms, setRooms] = useState(() => readStorage(ROOMS_KEY, INITIAL_ROOMS));
   const [showAddRoom, setShowAddRoom] = useState(false);
   const [roomName, setRoomName] = useState('');
@@ -820,7 +821,7 @@ export default function AdminPage() {
               type="button"
               onClick={openPasswordModal}
               title={lang === 'ru' ? 'Сменить пароль' : lang === 'en' ? 'Change Password' : 'Parolni oʻzgartirish'}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-brand-gold/40 bg-brand-gold/15 px-3 text-xs font-semibold text-brand-gold-light transition-colors hover:bg-brand-gold/30 sm:px-3.5"
+              className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-brand-gold/40 bg-brand-gold/15 text-xs font-semibold text-brand-gold-light transition-colors hover:bg-brand-gold/30 sm:h-10 sm:w-auto sm:px-3.5"
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               <span className="hidden md:inline">
@@ -829,7 +830,7 @@ export default function AdminPage() {
             </button>
             <Link
               to="/"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 text-xs font-semibold text-brand-cream transition-colors hover:bg-white/20"
+              className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/10 text-xs font-semibold text-brand-cream transition-colors hover:bg-white/20 sm:h-10 sm:w-auto sm:px-4"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">{ui.backSite}</span>
@@ -837,7 +838,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-red-400/35 bg-red-500/15 px-3.5 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/30"
+              className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-red-400/35 bg-red-500/15 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/30 sm:h-10 sm:w-auto sm:px-3.5"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">{ui.logout}</span>
@@ -848,8 +849,8 @@ export default function AdminPage() {
 
       {/* Main Admin Workspace */}
       <main className="mx-auto max-w-7xl px-3 pb-24 pt-5 sm:px-6 sm:py-8 md:pb-8 lg:px-8">
-        {/* Section tabs — horizontally swipeable on phones */}
-        <div className="no-scrollbar -mx-3 mb-6 flex flex-nowrap gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:mb-8 sm:flex-wrap sm:overflow-visible sm:px-0">
+        {/* Section tabs — shown on tablet/desktop (phones use the fixed bottom app bar) */}
+        <div className="mb-8 hidden flex-wrap gap-2 md:flex">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
             return (
@@ -887,7 +888,7 @@ export default function AdminPage() {
 
         {/* Tab 0: Admin Kassa POS (Boss card editable directly inside Kassa) */}
         {activeTab === 'pos' && (
-          <div className="animate-fade-in overflow-hidden rounded-[2rem] shadow-2xl">
+          <div className="animate-fade-in overflow-hidden rounded-2xl shadow-2xl sm:rounded-[2rem]">
             <KassaSection />
           </div>
         )}
@@ -901,7 +902,7 @@ export default function AdminPage() {
 
         {/* Tab 2: Live Supabase Reservations */}
         {activeTab === 'reservations' && (
-          <div className="animate-fade-in rounded-[2rem] border border-white/25 bg-[#0f3d21]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+          <div className="animate-fade-in rounded-2xl border border-white/25 bg-[#0f3d21]/85 p-4 shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-8">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
               <div>
                 <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">{ui.resTitle}</h2>
@@ -1042,7 +1043,7 @@ export default function AdminPage() {
               : allAdminDishes.filter((d) => d.category === menuCatFilter);
 
           return (
-            <div className="animate-fade-in rounded-[2rem] border border-white/25 bg-[#0f3d21]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+            <div className="animate-fade-in rounded-2xl border border-white/25 bg-[#0f3d21]/85 p-4 shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-8">
               <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
                 <div>
                   <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">{t.menu.title}</h2>
@@ -1121,21 +1122,78 @@ export default function AdminPage() {
         })()}
 
         {/* Tab 4: Rooms Availability Manager (Add / Delete / Toggle Boʻsh-Band) */}
-        {activeTab === 'rooms' && (
-          <div className="animate-fade-in rounded-[2rem] border border-white/25 bg-[#0f3d21]/85 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+        {activeTab === 'rooms' && (() => {
+          const freeCount = rooms.filter((r) => r.status === 'available').length;
+          const busyCount = rooms.length - freeCount;
+          const visibleRooms =
+            roomStatusFilter === 'all'
+              ? rooms
+              : rooms.filter((r) => r.status === roomStatusFilter);
+
+          return (
+          <div className="animate-fade-in rounded-2xl border border-white/25 bg-[#0f3d21]/85 p-4 shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-8">
+            <div className="mb-4 flex flex-col gap-3 border-b border-white/15 pb-4 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:pb-5">
               <div>
-                <h2 className="font-serif text-2xl font-bold text-white sm:text-3xl">{ui.roomsTitle}</h2>
+                <h2 className="font-serif text-xl font-bold text-white sm:text-3xl">{ui.roomsTitle}</h2>
                 <p className="mt-1 text-xs text-brand-cream/75 sm:text-sm">{ui.roomsSub}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddRoom((v) => !v)}
-                className="btn-gold px-5 py-2.5 text-sm"
+                className="btn-gold w-full px-5 py-2.5 text-xs sm:w-auto sm:text-sm"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 {ui.addRoomBtn}
               </button>
+            </div>
+
+            {/* Quick filter pills — super handy on mobile phones */}
+            <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/15 bg-black/25 p-1 sm:mb-6 sm:inline-flex sm:w-auto sm:rounded-full">
+              {[
+                {
+                  id: 'all',
+                  label:
+                    lang === 'ru'
+                      ? `Все (${rooms.length})`
+                      : lang === 'en'
+                        ? `All (${rooms.length})`
+                        : `Barchasi (${rooms.length})`,
+                },
+                {
+                  id: 'booked',
+                  label:
+                    lang === 'ru'
+                      ? `Заняты (${busyCount})`
+                      : lang === 'en'
+                        ? `Booked (${busyCount})`
+                        : `Band (${busyCount})`,
+                },
+                {
+                  id: 'available',
+                  label:
+                    lang === 'ru'
+                      ? `Свободны (${freeCount})`
+                      : lang === 'en'
+                        ? `Free (${freeCount})`
+                        : `Boʻsh (${freeCount})`,
+                },
+              ].map((pill) => {
+                const active = roomStatusFilter === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setRoomStatusFilter(pill.id)}
+                    className={`rounded-xl px-2.5 py-2 text-[11px] font-semibold transition-all sm:rounded-full sm:px-4 sm:text-xs ${
+                      active
+                        ? 'bg-brand-gold text-white shadow'
+                        : 'text-brand-cream/75 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
             </div>
 
             {showAddRoom && (
@@ -1175,15 +1233,15 @@ export default function AdminPage() {
               </form>
             )}
 
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {rooms.map((room) => {
+            <ul className="grid gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+              {visibleRooms.map((room) => {
                 const isFree = room.status === 'available';
                 const name = room.names[lang] ?? room.names.en;
                 const occ = !isFree ? getRoomOccupancyInfo(room) : null;
                 return (
                   <li
                     key={room.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-white/20 bg-black/25 p-5"
+                    className="flex flex-col justify-between gap-3.5 rounded-2xl border border-white/20 bg-black/25 p-4 sm:gap-4 sm:p-5"
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -1304,9 +1362,9 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => (isFree ? openBookRoomModal(room) : setReleaseRoomTarget(room))}
-                      className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold transition-all ${isFree
+                      className={`inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-xs font-semibold transition-all active:scale-[0.98] sm:py-2.5 ${isFree
                         ? 'border border-red-400/40 bg-red-500/15 text-red-200 hover:bg-red-500/30'
-                        : 'btn-gold py-2.5 text-xs'
+                        : 'btn-gold py-3 text-xs sm:py-2.5'
                         }`}
                     >
                       {isFree ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
@@ -1317,7 +1375,8 @@ export default function AdminPage() {
               })}
             </ul>
           </div>
-        )}
+          );
+        })()}
       </main>
 
       {/* Mobile bottom tab bar for 1-thumb Admin Panel navigation on phones */}

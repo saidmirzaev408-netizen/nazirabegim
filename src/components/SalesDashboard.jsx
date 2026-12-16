@@ -97,7 +97,7 @@ export default function SalesDashboard() {
   });
 
   return (
-    <div className="relative mt-10 overflow-hidden rounded-[2rem] border border-white/30 bg-[#0f3d21]/90 bg-gradient-to-br from-[#14532d]/90 via-[#0e3c20]/85 to-[#092815]/95 p-6 text-brand-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_24px_48px_-12px_rgba(10,41,22,0.5)] backdrop-blur-2xl backdrop-saturate-150 sm:p-8">
+    <div className="relative mt-10 overflow-hidden rounded-2xl border border-white/30 bg-[#0f3d21]/90 bg-gradient-to-br from-[#14532d]/90 via-[#0e3c20]/85 to-[#092815]/95 p-4 text-brand-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_24px_48px_-12px_rgba(10,41,22,0.5)] backdrop-blur-2xl backdrop-saturate-150 sm:rounded-[2rem] sm:p-8">
       {/* Mirror sheen & ambient glows */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-suzani-light opacity-40" />
       <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-brand-gold/20 blur-3xl" />
@@ -106,23 +106,23 @@ export default function SalesDashboard() {
 
       <div className="relative z-10">
         {/* Header */}
-        <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4 sm:mb-7 sm:gap-4 sm:pb-5">
           <div>
-            <h3 className="flex items-center gap-2.5 font-serif text-2xl font-bold text-brand-cream sm:text-3xl">
-              <BarChart3 className="h-6 w-6 text-brand-gold-light" aria-hidden="true" />
+            <h3 className="flex items-center gap-2 font-serif text-xl font-bold text-brand-cream sm:gap-2.5 sm:text-3xl">
+              <BarChart3 className="h-5 w-5 text-brand-gold-light sm:h-6 sm:w-6" aria-hidden="true" />
               {ui.title}
             </h3>
             <p className="mt-1 text-xs text-brand-cream/75 sm:text-sm">{ui.subtitle}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
-              <TrendingUp className="h-4 w-4" aria-hidden="true" />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1.5 text-[11px] font-semibold text-emerald-200 sm:px-3.5 sm:text-xs">
+              <TrendingUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
               {ui.dailyReset}
             </span>
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="btn-gold px-4 py-2 text-xs"
+              className="btn-gold w-full px-4 py-2 text-xs sm:w-auto"
             >
               <QrCode className="h-4 w-4" aria-hidden="true" />
               {ui.receiptBtn}
@@ -131,52 +131,52 @@ export default function SalesDashboard() {
         </div>
 
         {/* Top 3 KPI glass cards */}
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
-            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-gold-light">
+        <div className="mb-6 grid gap-3 sm:mb-8 sm:grid-cols-3 sm:gap-4">
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md sm:p-5">
+            <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-brand-gold-light sm:text-xs">
               <Wallet className="h-4 w-4" aria-hidden="true" />
               {ui.todayRevenue}
             </span>
-            <p className="mt-2 font-serif text-2xl font-bold text-white sm:text-3xl">
+            <p className="mt-1.5 font-serif text-xl font-bold text-white sm:mt-2 sm:text-3xl">
               {formatPrice(todayRevenue)}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
-            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md sm:p-5">
+            <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-300 sm:text-xs">
               <Receipt className="h-4 w-4" aria-hidden="true" />
               {ui.todayOrders}
             </span>
-            <p className="mt-2 font-serif text-2xl font-bold text-white sm:text-3xl">
-              {sales.todayOrders} <span className="font-sans text-sm font-medium text-brand-cream/70">{ui.ordersSuffix}</span>
+            <p className="mt-1.5 font-serif text-xl font-bold text-white sm:mt-2 sm:text-3xl">
+              {sales.todayOrders} <span className="font-sans text-xs font-medium text-brand-cream/70 sm:text-sm">{ui.ordersSuffix}</span>
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md">
-            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-300">
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-md sm:p-5">
+            <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-sky-300 sm:text-xs">
               <CreditCard className="h-4 w-4" aria-hidden="true" />
               {ui.avgCheck}
             </span>
-            <p className="mt-2 font-serif text-2xl font-bold text-white sm:text-3xl">
+            <p className="mt-1.5 font-serif text-xl font-bold text-white sm:mt-2 sm:text-3xl">
               {formatPrice(avgCheck)}
             </p>
           </div>
         </div>
 
         {/* Charts grid: 7-day Bar Chart + Payment Method Donut */}
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
           {/* 7-Day Bar Chart */}
-          <div className="rounded-2xl border border-white/20 bg-black/20 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md lg:col-span-7">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold uppercase tracking-wider text-brand-gold-light">
+          <div className="rounded-2xl border border-white/20 bg-black/20 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md sm:p-5 lg:col-span-7">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-brand-gold-light sm:text-sm">
                 {ui.weeklyTitle}
               </h4>
-              <span className="rounded-full bg-white/10 px-3 py-1 font-mono text-xs font-bold text-brand-cream">
+              <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] font-bold text-brand-cream sm:px-3 sm:text-xs">
                 {ui.days[hoveredIdx]}: {formatPrice(sales.daily[hoveredIdx] || 0)}
               </span>
             </div>
 
-            <div className="mt-6 flex h-52 items-end justify-between gap-2 sm:gap-3">
+            <div className="mt-4 flex h-44 items-end justify-between gap-1.5 sm:mt-6 sm:h-52 sm:gap-3">
               {sales.daily.map((amount, idx) => {
                 const heightPct = amount > 0 ? Math.max(Math.round((amount / maxDay) * 100), 10) : 4;
                 const isToday = idx === sales.daily.length - 1;

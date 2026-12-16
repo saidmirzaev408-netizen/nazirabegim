@@ -213,18 +213,18 @@ export default function KassaSection() {
   };
 
   return (
-    <section id="kassa" aria-labelledby="kassa-title" className="relative scroll-mt-20 bg-brand-cream py-20 lg:py-28">
+    <section id="kassa" aria-labelledby="kassa-title" className="relative scroll-mt-20 bg-brand-cream py-6 sm:py-12 lg:py-16">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-suzani opacity-45" />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <SectionHeading id="kassa-title" eyebrow={ui.eyebrow} title={ui.title} subtitle={ui.subtitle} />
 
-        <Reveal className="grid gap-8 lg:grid-cols-12">
+        <Reveal className="grid gap-5 sm:gap-8 lg:grid-cols-12">
           {/* Left column: Cart items + Quick-add popular dishes */}
-          <div className="flex flex-col gap-6 rounded-[2rem] border border-brand-gold/20 bg-white p-6 shadow-card sm:p-8 lg:col-span-7">
-            <div className="flex items-center justify-between gap-3 border-b border-stone-100 pb-4">
-              <h3 className="flex items-center gap-2.5 font-serif text-2xl font-bold text-brand-green">
-                <ShoppingBag className="h-6 w-6 text-brand-gold" aria-hidden="true" />
+          <div className="flex flex-col gap-5 rounded-2xl border border-brand-gold/20 bg-white p-4 shadow-card sm:gap-6 sm:rounded-[2rem] sm:p-8 lg:col-span-7">
+            <div className="flex items-center justify-between gap-3 border-b border-stone-100 pb-3.5 sm:pb-4">
+              <h3 className="flex items-center gap-2 font-serif text-xl font-bold text-brand-green sm:gap-2.5 sm:text-2xl">
+                <ShoppingBag className="h-5 w-5 text-brand-gold sm:h-6 sm:w-6" aria-hidden="true" />
                 {ui.cartTitle}
               </h3>
               {items.length > 0 && (

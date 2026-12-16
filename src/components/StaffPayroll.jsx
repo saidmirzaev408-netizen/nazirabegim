@@ -204,7 +204,7 @@ export default function StaffPayroll() {
   };
 
   return (
-    <div className="relative mt-10 overflow-hidden rounded-[2rem] border border-white/30 bg-[#0f3d21]/90 bg-gradient-to-br from-[#14532d]/90 via-[#0e3c20]/85 to-[#092815]/95 p-6 text-brand-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_24px_48px_-12px_rgba(10,41,22,0.5)] backdrop-blur-2xl backdrop-saturate-150 sm:p-8">
+    <div className="relative mt-10 overflow-hidden rounded-2xl border border-white/30 bg-[#0f3d21]/90 bg-gradient-to-br from-[#14532d]/90 via-[#0e3c20]/85 to-[#092815]/95 p-4 text-brand-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_24px_48px_-12px_rgba(10,41,22,0.5)] backdrop-blur-2xl backdrop-saturate-150 sm:rounded-[2rem] sm:p-8">
       {/* Mirror sheen & ambient glows */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-suzani-light opacity-40" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-20 h-72 w-72 rounded-full bg-brand-gold/20 blur-3xl" />
@@ -213,10 +213,10 @@ export default function StaffPayroll() {
 
       <div className="relative z-10">
         {/* Header */}
-        <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-5">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4 sm:mb-7 sm:gap-4 sm:pb-5">
           <div>
-            <h3 className="flex items-center gap-2.5 font-serif text-2xl font-bold text-brand-cream sm:text-3xl">
-              <Users className="h-6 w-6 text-brand-gold-light" aria-hidden="true" />
+            <h3 className="flex items-center gap-2 font-serif text-xl font-bold text-brand-cream sm:gap-2.5 sm:text-3xl">
+              <Users className="h-5 w-5 text-brand-gold-light sm:h-6 sm:w-6" aria-hidden="true" />
               {ui.title}
             </h3>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-brand-cream/75 sm:text-sm">
@@ -233,7 +233,7 @@ export default function StaffPayroll() {
           <button
             type="button"
             onClick={() => setShowAdd((v) => !v)}
-            className="btn-gold px-5 py-2.5 text-xs sm:text-sm"
+            className="btn-gold w-full px-5 py-2.5 text-xs sm:w-auto sm:text-sm"
           >
             <UserPlus className="h-4 w-4" aria-hidden="true" />
             {ui.addTitle}
@@ -244,7 +244,7 @@ export default function StaffPayroll() {
         {showAdd && (
           <form
             onSubmit={handleAdd}
-            className="mb-7 grid animate-fade-in gap-3 rounded-2xl border border-white/25 bg-black/25 p-4 backdrop-blur-md sm:grid-cols-4"
+            className="mb-6 grid animate-fade-in gap-3 rounded-2xl border border-white/25 bg-black/25 p-3.5 backdrop-blur-md sm:mb-7 sm:grid-cols-4 sm:p-4"
           >
             <input
               type="text"
@@ -252,12 +252,12 @@ export default function StaffPayroll() {
               onChange={(e) => setNewName(e.target.value)}
               placeholder={ui.namePh}
               required
-              className="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none"
+              className="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-base text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none sm:text-sm"
             />
             <select
               value={newRole}
               onChange={(e) => setNewRole(e.target.value)}
-              className="rounded-xl border border-white/20 bg-[#0d351d] px-3.5 py-2.5 text-sm text-white focus:border-brand-gold-light focus:outline-none"
+              className="rounded-xl border border-white/20 bg-[#0d351d] px-3.5 py-2.5 text-base text-white focus:border-brand-gold-light focus:outline-none sm:text-sm"
             >
               {Object.entries(ui.roles).map(([key, label]) => (
                 <option key={key} value={key}>
@@ -273,7 +273,7 @@ export default function StaffPayroll() {
               onChange={(e) => setNewSalary(e.target.value)}
               placeholder={ui.salaryPh}
               required
-              className="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none"
+              className="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-base text-white placeholder:text-brand-cream/55 focus:border-brand-gold-light focus:outline-none sm:text-sm"
             />
             <button type="submit" className="btn-gold py-2.5 text-sm">
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -283,7 +283,7 @@ export default function StaffPayroll() {
         )}
 
         {/* 3 KPI Summary cards */}
-        <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <div className="mb-5 grid gap-3 sm:mb-6 sm:grid-cols-3 sm:gap-4">
           <div className="rounded-2xl border border-white/20 bg-white/10 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-md">
             <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-gold-light">
               <Wallet className="h-4 w-4" aria-hidden="true" />

@@ -288,12 +288,12 @@ export default function TableBillPanel({
                         </span>
                       </p>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5 sm:gap-1">
                       <button
                         type="button"
                         onClick={() => changeQty(item.id, -1)}
                         aria-label="Decrease quantity"
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-red-500/30"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-red-500/30 sm:h-7 sm:w-7"
                       >
                         <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -304,7 +304,7 @@ export default function TableBillPanel({
                         type="button"
                         onClick={() => changeQty(item.id, 1)}
                         aria-label="Increase quantity"
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand-gold/80 text-white hover:bg-brand-gold"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-gold/80 text-white hover:bg-brand-gold sm:h-7 sm:w-7"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -327,7 +327,7 @@ export default function TableBillPanel({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={ui.searchPh}
-                className="h-9 w-full rounded-lg border border-white/15 bg-white/10 pl-8 pr-3 text-xs text-white placeholder:text-brand-cream/45 focus:border-brand-gold-light focus:outline-none"
+                className="h-10 w-full rounded-lg border border-white/15 bg-white/10 pl-8 pr-3 text-base text-white placeholder:text-brand-cream/45 focus:border-brand-gold-light focus:outline-none sm:h-9 sm:text-xs"
               />
             </div>
 
@@ -363,7 +363,7 @@ export default function TableBillPanel({
           </div>
 
           {/* Optional VIP room hours + 10% service */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/20 px-3 py-2">
+          <div className="flex flex-col items-stretch justify-between gap-2.5 rounded-lg bg-black/20 px-3 py-2.5 sm:flex-row sm:items-center sm:py-2">
             {matchedRoom ? (
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-brand-cream/80">
@@ -443,8 +443,8 @@ export default function TableBillPanel({
 
           {/* Payment method + Pay & Receipt button */}
           {grandTotal > 0 && (
-            <div className="space-y-2">
-              <div className="grid grid-cols-4 gap-1.5">
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-1.5">
                 {Object.entries(ui.methods).map(([key, label]) => (
                   <button
                     key={key}
