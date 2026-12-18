@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { CONTACT_INFO } from '../../data/siteData';
 import { formatUzPhone, looksLikePhone, validateLogin } from '../../utils/validation';
 import { isAdminIdentifier, unlockAdminSession, verifyAdminCredentials } from '../../utils/adminAuth';
+import { isStaffIdentifier, unlockStaffSession, verifyStaffCredentials } from '../../utils/staffAuth';
 
 export default function LoginForm({ onSuccess }) {
   const { login } = useAuth();
@@ -63,6 +64,27 @@ export default function LoginForm({ onSuccess }) {
             : lang === 'en'
               ? 'Incorrect admin password.'
               : 'Admin paroli notoʻgʻri.',
+        );
+      }
+
+      // Check if signing in with Staff credentials (default: ishchi / ishchi123)
+      if (isStaffIdentifier(values.identifier)) {
+        if (verifyStaffCredentials(values.identifier, values.password)) {
+          unlockStaffSession();
+          navigate('/staff');
+          setTimeout(() => {
+            if (window.location.pathname !== '/staff') {
+              window.location.assign('/staff');
+            }
+          }, 120);
+          return;
+        }
+        throw new Error(
+          lang === 'ru'
+            ? 'Неверный пароль сотрудника.'
+            : lang === 'en'
+              ? 'Incorrect staff password.'
+              : 'Xodim paroli notoʻgʻri.',
         );
       }
 
